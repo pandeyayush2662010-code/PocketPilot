@@ -84,3 +84,30 @@ export function repeat(list) {
   }
   return [...groups.values()].filter(group => group.length > 1).sort((a,b)=>total(b)-total(a))[0]
 }
+// One cell per day of this month: what was spent on past days, what can be spent on the rest.
+export function monthSheet(entries, budget, extra = 0, now = new Date()) {
+  const year = now.getFullYear()
+  const month = now.getMonth()
+  const prefix = `${year}-${String(month+1).padStart(2,'0')}-`
+  const daily = new Map()
+  for (const entry of entries) {
+    if (entry.date.startsWith(prefix)) daily.set(entry.date, (daily.get(entry.date) || 0) + entry.amount)
+  }
+  const spent = [...daily.values()].reduce((a,b) => a+b, 0) + extra
+  const pace = monthPace(budget, spent, now)
+  const days = new Date(year, month+1, 0).getDate()
+  const cells = Array.from({length: days}, (_, index) => {
+    const day = index + 1
+    const kind = day < now.getDate() ? 'past' : day === now.getDate() ? 'today' : 'future'
+    return {day, kind, amount: kind === 'past' ? daily.get(prefix + String(day).padStart(2,'0')) || 0 : pace.perDay}
+  })
+  return {cells, blanks: (new Date(year, month, 1).getDay() + 6) % 7, pace, spent}
+}
+// Short enough to sit inside one day of the sheet.
+export function shortRupees(paise) {
+  const rupees = paise / 100
+  if (rupees >= 100000) return `${Math.round(rupees/10000)/10}L`
+  if (rupees >= 10000) return `${Math.round(rupees/100)/10}k`
+  return rupees.toLocaleString('en-IN', {maximumFractionDigits: rupees >= 1000 ? 0 : 2})
+}
+export const weekdays = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
