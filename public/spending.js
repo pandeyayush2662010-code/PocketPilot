@@ -1,4 +1,4 @@
-import {dateKey, total} from './budget.js'
+import {categories, dateKey, shares, total} from './budget.js'
 
 let selectedRange = 7
 
@@ -35,9 +35,6 @@ export function mountSpending(root, entries, {money, displayDate, escape, openCa
   const activity = root.querySelector('.spending-panel')
   const categoryPanel = root.querySelector('.category-panel')
   if (!activity || !categoryPanel) return
-  const compact = value => '₹' + (value / 100).toLocaleString('en-IN', {
-    notation: 'compact', maximumFractionDigits: 1
-  })
   const dateRange = ({start, end}) => start === end ? displayDate(start) : `${displayDate(start)} – ${displayDate(end)}`
 
   function render() {
@@ -51,32 +48,35 @@ export function mountSpending(root, entries, {money, displayDate, escape, openCa
     else if (delta) comparison = `${money(Math.abs(delta))} ${delta < 0 ? 'less' : 'more'} than the previous ${selectedRange} days`
     else if (spent) comparison = `Same as the previous ${selectedRange} days`
     const latest = buckets.at(-1)
+    const percents = shares(breakdown.map(({amount}) => amount))
 
     activity.innerHTML = `<div class="row"><h2 id="spending-activity-title">Spending activity</h2>
       <div class="dash-switch" role="group" aria-label="Spending period">
         ${[7, 30].map(days => `<button type="button" data-range="${days}" aria-pressed="${days === selectedRange}">${days} days</button>`).join('')}
       </div></div>
       <div class="dash-summary"><strong>${money(spent)}</strong><small>${comparison}</small></div>
-      <div class="dash-plot" style="--count:${buckets.length}">
-        <div class="dash-axis" aria-hidden="true">${[4, 3, 2, 1, 0].map(mark => `<span>${compact(mark * step)}</span>`).join('')}</div>
+      ${!spent ? `<div class="dash-empty"><i data-lucide="chart-column" aria-hidden="true"></i><p>Nothing logged in the last ${selectedRange} days. Add an expense and your daily bars appear here.</p></div>` : `<div class="dash-plot" style="--count:${buckets.length}">
+        <div class="dash-axis" aria-hidden="true">${[4, 3, 2, 1, 0].map(mark => `<span>${money(mark * step)}</span>`).join('')}</div>
         <div class="dash-columns">${buckets.map((bucket, i) => `<div class="dash-column">
           <button type="button" class="dash-point" data-date="${dateRange(bucket)}" data-value="${money(bucket.amount)}"
             aria-label="${dateRange(bucket)}, ${money(bucket.amount)}" aria-pressed="${bucket === latest}"
-            style="--value:${bucket.amount / (step * 4) * 100}%;--delay:${i * 24}ms"><span class="dash-bar" aria-hidden="true"></span></button>
+            style="--value:${bucket.amount / (step * 4) * 100}%;--min:${bucket.amount ? '2px' : '0px'};--delay:${i * 24}ms"><span class="dash-bar" aria-hidden="true"></span></button>
           <small class="dash-period" aria-hidden="true">${selectedRange === 7
-            ? new Date(bucket.start + 'T12:00').toLocaleDateString('en-IN', {weekday: 'short'}) : displayDate(bucket.start)}</small>
+            ? new Date(bucket.start + 'T12:00').toLocaleDateString('en-IN', {weekday: 'short'})
+            : bucket.start.slice(0, 7) === bucket.end.slice(0, 7) ? `${Number(bucket.start.slice(8))}–${displayDate(bucket.end)}` : displayDate(bucket.start)}</small>
         </div>`).join('')}</div>
       </div>
-      <div class="dash-plot-detail row" aria-live="polite"><span>${dateRange(latest)}</span><strong>${money(latest.amount)}</strong></div>`
+      <div class="dash-plot-detail row" aria-live="polite"><span>${dateRange(latest)}</span><strong>${money(latest.amount)}</strong></div>`}`
 
     categoryPanel.innerHTML = `<div class="row"><h2 id="spending-categories-title">Where it went</h2><small>Last ${selectedRange} days</small></div>
-      ${breakdown.length ? `<div class="dash-categories">${breakdown.map(({category, amount}) => {
+      ${breakdown.length ? `<div class="dash-categories">${breakdown.map(({category, amount}, i) => {
         const share = amount / spent * 100
-        return `<button type="button" class="dash-category" data-category-name="${escape(category)}" aria-label="View ${escape(category)} expenses">
-          <span>${escape(category)}</span><strong>${money(amount)}</strong>
-          <span class="dash-category-track" aria-hidden="true"><span style="width:${share}%"></span></span><small>${Math.round(share)}%</small>
+        return `<button type="button" class="dash-category cat-${escape(category)}" data-category-name="${escape(category)}" aria-label="View ${escape(category)} expenses">
+          <span class="dash-category-name"><i data-lucide="${(categories[category] || categories.Other)[0]}" aria-hidden="true"></i>${escape(category)}</span><strong>${money(amount)}</strong>
+          <span class="dash-category-track" aria-hidden="true"><span style="width:${share}%"></span></span><small>${percents[i] || '<1'}%</small>
         </button>`
       }).join('')}</div>` : '<p>Your spending by category will show up after you add an expense.</p>'}`
+    window.lucide?.createIcons()
   }
 
   activity.addEventListener('click', event => {

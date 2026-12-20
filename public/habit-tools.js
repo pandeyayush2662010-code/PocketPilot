@@ -22,7 +22,7 @@ function purchaseResult(balance, amount, money) {
 
 function habitResult(data, price, frequency, money) {
   const weeks = habitWeeks(data.target - data.saved, price, frequency)
-  return `Putting aside ${money(price * frequency)} a week would cover the rest of ${data.goal} in ${weeks} ${weeks === 1 ? 'week' : 'weeks'}.`
+  return `Putting aside ${money(price * frequency)} a week would reach your “${data.goal}” goal in ${weeks} ${weeks === 1 ? 'week' : 'weeks'}.`
 }
 
 export function renderHabitTools(data, {money, escape}) {
@@ -40,7 +40,7 @@ export function renderHabitTools(data, {money, escape}) {
   const plan = data.budget > 0 ? `<p>${balance < 0 ? 'You’re '+money(-balance)+' over budget' : 'You have '+money(balance)+' left'} this month. Try a cost before you spend.</p>
     <label>Planned cost (₹) <input type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" data-cost></label>
     <output data-plan-output aria-live="polite"></output>` : '<p>Set a monthly budget to try a purchase against it.</p>'
-  return `<section class="habit-tools" aria-label="Budget what-ifs"><header><h2>What if?</h2><p>Try a spending or savings scenario before you decide.</p></header>
+  return `<section class="habit-tools" id="what-if" aria-label="Budget what-ifs"><header><h2>What if?</h2><p>Try a spending or savings scenario before you decide.</p></header>
     <div class="habit-columns"><article><h3>Skip a repeat purchase</h3>${habit}</article><article><h3>Pencil in a purchase</h3>${plan}</article></div></section>`
 }
 

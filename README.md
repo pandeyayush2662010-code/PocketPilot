@@ -14,7 +14,9 @@ Open http://localhost:4411 and choose Try the demo. The build writes the Astryx 
 
 ## Demo walkthrough
 
-Choose **Try the demo**. Log a ₹25 bus ticket and check the suggested Travel category. The dashboard compares 7-day and 30-day spending, shows where expenses went, and lets you preview a purchase or estimate how skipping a repeat purchase could help a goal.
+Choose **Try the demo** for the sample budget, or **Start with my own budget** to clear it and set your own limit. The top card shows what is left this month, the amount per day, and whether spending is ahead of the calendar. **Log again today** records a usual purchase in one tap, with Undo.
+
+Log a ₹25 bus ticket and check the suggested Travel category. The dashboard compares 7-day and 30-day spending, shows where expenses went, and lets you preview a purchase or estimate how skipping a repeat purchase could help a goal.
 
 Open **Month in review** for the full-screen recap. Choose **Sample month** for an example, then download the final summary as a PNG or copy it as text. **Reset demo** restores the initial sample budget.
 

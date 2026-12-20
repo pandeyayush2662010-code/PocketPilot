@@ -4,7 +4,8 @@ export const categories = {
   Study: ['book-open','books textbook notebook print printing pen stationery library tuition fees class course study exam'],
   Fun: ['gamepad-2','movie games netflix spotify music theater concert gaming cinema subscription fun'],
   Shopping: ['shopping-bag','clothes shoes shopping amazon flipkart shirt bag fashion myntra'],
-  Other: ['shapes','rent hostel electricity recharge phone internet medicine laundry other']
+  Bills: ['house','rent hostel electricity recharge phone internet wifi laundry bill'],
+  Other: ['shapes','medicine gift other']
 }
 const tokens = text => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []
 // Multinomial Naive Bayes with a small starter vocabulary and the user's labels.
@@ -36,6 +37,32 @@ export function dateKey(offset = 0) {
   return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-')
 }
 export const total = list => list.reduce((sum,item) => sum + item.amount,0)
+// Whole rupees have no decimals; anything else always shows two (₹12.50, not ₹12.5).
+export const money = paise => '₹' + (paise/100).toLocaleString('en-IN',
+  {minimumFractionDigits: Math.round(paise) % 100 ? 2 : 0, maximumFractionDigits: 2})
+// Whole percentages that always add up to 100 (largest remainder method).
+export function shares(amounts) {
+  const sum = amounts.reduce((a,b) => a+b, 0)
+  if (!sum) return amounts.map(() => 0)
+  const exact = amounts.map(amount => amount / sum * 100)
+  const result = exact.map(Math.floor)
+  const spare = 100 - result.reduce((a,b) => a+b, 0)
+  exact.map((value,i) => [value - result[i], i]).sort((a,b) => b[0]-a[0] || a[1]-b[1])
+    .slice(0, spare).forEach(([,i]) => result[i]++)
+  return result
+}
+// Where the month stands: what is left, what that is per day, and whether spending is ahead of the calendar.
+export function monthPace(budget, spent, now = new Date()) {
+  const day = now.getDate()
+  const days = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate()
+  const left = budget - spent
+  const daysLeft = days - day + 1
+  const used = budget ? Math.round(spent/budget*100) : 0
+  const elapsed = Math.round(day/days*100)
+  return {left, daysLeft, used, elapsed,
+    perDay: left > 0 ? Math.floor(left/daysLeft/100)*100 : 0,
+    status: left < 0 ? 'over' : used > elapsed + 10 ? 'fast' : 'ok'}
+}
 export function initial(sample) {
   const rows = [
     ['Campus coffee',85,0],['Metro pass',350,0],['Canteen lunch',135,1],

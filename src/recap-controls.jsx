@@ -20,13 +20,13 @@ export function createRecapControls(container) {
             <Button className="recap-action" label="Previous" size="lg"
               isDisabled={index === 0} onClick={() => move(index - 1)} />
             <Text type="supporting" color="secondary" aria-live="polite">{index + 1} of {length}</Text>
-            <Button className="recap-action" label="Next" size="lg" variant="primary"
+            <Button className="recap-action recap-primary" label="Next" size="lg" variant="primary"
               isDisabled={index === length - 1} onClick={() => move(index + 1)} />
           </HStack>
           {shareActions && createPortal(
             <Theme theme={theme} mode="dark">
               <HStack gap={2} wrap="wrap">
-                <Button className="recap-action" label="Download image" size="lg" variant="primary"
+                <Button className="recap-action recap-primary" label="Download image" size="lg" variant="primary"
                   clickAction={() => exportCard('image')} />
                 <Button className="recap-action" label="Copy summary" size="lg"
                   clickAction={() => exportCard('text')} />

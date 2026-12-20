@@ -1,8 +1,8 @@
-.student-tools{margin-block:1.25rem 1.75rem;scroll-margin-top:1rem}
+.student-tools{margin-block:1.75rem 0;scroll-margin-top:1rem}
 .student-tools h2{margin-bottom:.75rem;font-size:1.4rem}
 .student-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;align-items:start}
-.student-tool{min-width:0;padding:1rem;border:1px solid var(--rule);border-top:2px solid var(--blue);border-radius:var(--radius);background:var(--sheet)}
-.student-tool h3{font-size:1rem;font-weight:600}
+.student-tool{min-width:0;padding:1rem;border:1px solid var(--rule);border-radius:var(--radius);background:var(--sheet)}
+.student-tool h3{margin-top:0;font-size:1rem;font-weight:600}
 .student-tool output{display:block;margin-top:.5rem;color:var(--blue);font-size:clamp(1.15rem,2vw,1.7rem);font-weight:650;line-height:1.15}
 .student-tool p{margin:.5rem 0;font-size:.875rem}
 .student-tool summary{padding-block:.625rem;color:var(--ink);font-weight:600;cursor:pointer}
@@ -19,3 +19,15 @@
 .student-owed label input{width:1rem;height:1rem;accent-color:var(--blue)}
 .student-tools-status:empty{display:none}
 @media(max-width:46rem){.student-tools-grid{grid-template-columns:1fr}}
+.student-tools{margin-top:2.5rem}
+.student-tools-intro{margin:-.25rem 0 1rem;font-size:.9375rem}
+.student-tool{padding:1.25rem}
+.student-tool summary{display:flex;align-items:center;justify-content:space-between;gap:.75rem;list-style:none;min-height:44px;color:var(--blue);font-weight:500;font-size:.875rem}
+.student-tool summary::-webkit-details-marker{display:none}
+.student-tool summary::after{content:'+';font-size:1.25rem;line-height:1}
+.student-tool details[open] summary::after{content:'−'}
+.student-tool details{margin-top:.5rem}
+.student-owed li{display:flex;align-items:center;gap:.5rem}
+.student-owed li>label{flex:1;min-width:0}
+.student-owed .student-remove{color:var(--muted);font-size:.8125rem;min-height:36px}
+.student-owed .student-remove:hover{color:var(--error)}

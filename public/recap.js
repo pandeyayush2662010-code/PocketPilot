@@ -1,6 +1,6 @@
 import {animateCounts} from './count-up.js'
-import {createRecapControls} from './recap-controls.js?v=2'
-import {dateKey, repeat, total} from './budget.js'
+import {createRecapControls} from './recap-controls.js?v=3'
+import {dateKey, repeat, shares, total} from './budget.js'
 
 const monthKey = offset => {
   const date = new Date()
@@ -45,7 +45,9 @@ function sampleExpenses(month) {
   }))
 }
 
-function downloadSummary({label, amount, count, category, share}) {
+const categoryColors = {Bills:'#338ced', Food:'#e76624', Travel:'#00a888', Fun:'#d28e05', Shopping:'#e24d8b', Study:'#9887ef', Other:'#8d8d94'}
+
+function downloadSummary({label, amount, count, category, share, breakdown}) {
   const canvas = document.createElement('canvas')
   canvas.width = 1080
   canvas.height = 1350
@@ -71,8 +73,15 @@ function downloadSummary({label, amount, count, category, share}) {
   write('Month in review', 458, 94)
   write(amount, 670, 136, '#a3caff')
   write('Total logged spending', 740, 38, '#c8c8cd', 400)
-  ctx.fillStyle = '#53535a'
-  ctx.fillRect(88, 900, 904, 2)
+  // One bar showing every category's share, then the headline facts.
+  const sum = breakdown.reduce((all, [,value]) => all + value, 0)
+  let x = 88
+  for (const [name, value] of breakdown) {
+    const width = value / sum * 904
+    ctx.fillStyle = categoryColors[name] || categoryColors.Other
+    ctx.fillRect(x, 830, Math.max(2, width - 6), 40)
+    x += width
+  }
   write(`${count} ${count === 1 ? 'purchase' : 'purchases'} logged`, 1020, 56)
   write(category, 1136, 56)
   write(`${share}% of spending · Top category`, 1202, 36, '#c8c8cd', 400)
@@ -135,25 +144,26 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
     const habitName = stats.habit && escape(stats.habit[0].title)
     const average = stats.count ? Math.round(stats.amount / stats.count) : 0
     const top = stats.categories[0]
+    const topShare = top ? shares(stats.categories.map(([,amount]) => amount))[0] : 0
     summary = top ? {label, amount: money(stats.amount), count: stats.count,
-      category: top[0], share: Math.round(top[1] / stats.amount * 100)} : null
+      category: top[0], share: topShare, breakdown: stats.categories} : null
     slides = stats.count ? [
       {title:'Your month in review', type:'total', content:`<strong class="recap-number">${counter(stats.amount)}</strong><p>Spent across ${stats.count} ${stats.count===1?'purchase':'purchases'} on ${stats.activeDays} ${stats.activeDays===1?'day':'days'}.</p>${comparison?`<p>${comparison}</p>`:''}
         <dl><div><dt>Average purchase</dt><dd>${counter(average)}</dd></div><div><dt>Categories</dt><dd>${counter(stats.categories.length, 'number')}</dd></div></dl>`},
-      {title:'Where it went', type:'categories', content:`<p><strong>${escape(top[0])}</strong> accounted for ${Math.round(top[1]/stats.amount*100)}% of logged spending.</p><ol>${stats.categories.map(([name,amount])=>`<li><span>${escape(name)}</span><strong>${counter(amount)}</strong><div aria-hidden="true"><i style="width:${amount/top[1]*100}%"></i></div></li>`).join('')}</ol>`},
+      {title:'Where it went', type:'categories', content:`<p><strong>${escape(top[0])}</strong> accounted for ${topShare}% of logged spending.</p><ol>${stats.categories.map(([name,amount])=>`<li class="cat-${escape(name)}"><span>${escape(name)}</span><strong>${counter(amount)}</strong><div aria-hidden="true"><i style="width:${amount/top[1]*100}%"></i></div></li>`).join('')}</ol>`},
       {title:'The biggest spends', type:'peaks', content:`<dl><div><dt>Biggest purchase</dt><dd>${counter(stats.largest.amount)}</dd><span>${escape(stats.largest.title)} · ${displayDate(stats.largest.date)}</span></div><div><dt>Highest-spend day</dt><dd>${counter(stats.peak[1])}</dd><span>${displayDate(stats.peak[0])}</span></div></dl>
         <details class="recap-purchases"><summary>All ${stats.count} ${stats.count===1?'purchase':'purchases'}</summary><ol>
         ${[...stats.purchases].sort((a,b)=>b.date.localeCompare(a.date)).map(entry=>`<li><span>${escape(entry.title)}<small>${displayDate(entry.date)} · ${escape(entry.category)}</small></span><strong>${money(entry.amount)}</strong></li>`).join('')}
         </ol></details>`},
       {title:stats.habit?'Your repeat purchase':'Your purchase habits', type:'habit', content:stats.habit?
         `<strong class="recap-number">${counter(total(stats.habit))}</strong><p>${habitName} showed up ${stats.habit.length} times. That’s about ${money(skipAmount)} per purchase.</p>`:
-        `<p>You logged ${stats.count} ${stats.count===1?'purchase':'purchases'} across ${stats.activeDays} ${stats.activeDays===1?'day':'days'}. Add a consistent name for repeat purchases so SemSpend can group them.</p>`},
+        `<p>You logged ${stats.count} ${stats.count===1?'purchase':'purchases'} across ${stats.activeDays} ${stats.activeDays===1?'day':'days'}. Use the same name each time you buy something again, and SemSpend will group it.</p>`},
       {title:'A few things to try next', type:'next', content:`<ul>
         <li>${stats.habit?`If ${habitName} is optional, skip it once. At your logged average, that frees up about <strong>${money(skipAmount)}</strong>.`:'Give everyday purchases consistent names so you can spot repeats.'}</li>
         <li>Look through <strong>${escape(top[0])}</strong>, your biggest category. Set aside any fixed costs first, then decide what’s flexible.</li>
-        <li>Before another purchase like <strong>${escape(stats.largest.title)}</strong>, try its price in <a href="#dashboard">Pencil in a purchase</a> to see what it would leave in your budget.</li>
+        <li>Before another purchase like <strong>${escape(stats.largest.title)}</strong>, try its price in <a href="#dashboard/what-if">Pencil in a purchase</a> to see what it would leave in your budget.</li>
       </ul><a class="outline" href="#expenses">Review expenses</a>`},
-      {title:'Take your month with you', type:'share', content:`
+      {title:'Take it with you', type:'share', content:`
         <div class="recap-share-preview">
           <small>SemSpend · ${label}</small>
           <strong class="recap-number">${counter(stats.amount)}</strong>
@@ -222,11 +232,13 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
     const button = event.target.closest('button')
     if (button?.hasAttribute('data-slide-index')) move(Number(button.dataset.slideIndex))
   })
-  root.addEventListener('keydown', event => {
-    if (event.target.matches('select,textarea') || !['ArrowLeft','ArrowRight'].includes(event.key)) return
+  // Listen on the document so the arrow keys work before anything on the card has focus.
+  const onKey = event => {
+    if (event.target.matches?.('select,textarea,input') || !['ArrowLeft','ArrowRight'].includes(event.key)) return
     event.preventDefault()
     move(index + (event.key==='ArrowRight'?1:-1))
-  })
+  }
+  document.addEventListener('keydown', onKey)
   let touch
   card.addEventListener('touchstart', event => {
     const {clientX,clientY} = event.changedTouches[0]
@@ -243,6 +255,7 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
   setPeriod()
   return () => {
     stopCounts?.()
+    document.removeEventListener('keydown', onKey)
     controls.unmount()
   }
 }
