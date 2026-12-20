@@ -1,3 +1,4 @@
+import {renderStudentTools, bindStudentTools} from './student-tools.js?v=1'
 import {mountSpending} from './spending.js?v=8'
 import {renderHabitTools, bindHabitTools} from './habit-tools.js?v=9'
 import {categories, categorize, dateKey, initial, repeat, total} from './budget.js'
@@ -79,7 +80,7 @@ function workspace() {
   const title = {dashboard:'Overview',expenses:'Expenses',goal:'Savings'}[route()]
   const recapLink = route()==='dashboard' ? '<a class="outline recap-link" href="#recap">Month in review</a>' : ''
   return `<div class="row heading"><div><small>Demo workspace · ${new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</small><h1>${title}</h1></div><div class="overview-actions">${recapLink}${action('add','Add expense','btn','plus')}</div></div>
-  ${route()==='dashboard'?`<div class="grid overview">${balance(pageData)}<section class="card spending-panel" aria-labelledby="spending-activity-title"></section><section class="card category-panel" aria-labelledby="spending-categories-title"></section>${renderHabitTools(pageData, {money, escape})}${expenses(false)}<div class="stack">${goal()}${coaching()}</div></div>`:route()==='expenses'?expenses(true):`<div class="grid">${goal()}${coaching()}</div>`}
+  ${route()==='dashboard'?`${renderStudentTools()}<div class="grid overview">${balance(pageData)}<section class="card spending-panel" aria-labelledby="spending-activity-title"></section><section class="card category-panel" aria-labelledby="spending-categories-title"></section>${renderHabitTools(pageData, {money, escape})}${expenses(false)}<div class="stack">${goal()}${coaching()}</div></div>`:route()==='expenses'?expenses(true):`<div class="grid">${goal()}${coaching()}</div>`}
   ${action('sample','Reset demo','plain','rotate-ccw')}`
 }
 function input(name,title,value='',type='text',extra='') {
@@ -107,6 +108,11 @@ function render() {
       }
     })
     bindHabitTools(main, pageData, {money})
+    bindStudentTools(main, pageData, {money, escape})
+    if (location.hash === '#dashboard/studio') {
+      main.querySelector('#studio').scrollIntoView()
+      main.querySelector('#studio-title').focus({preventScroll:true})
+    }
   }
   const recap = main.querySelector('.recap')
   const landing = main.querySelector('#landing-root')
@@ -117,7 +123,7 @@ function render() {
     document.head.append(styles)
     const target = recap || landing
     disposeInteractivePage = () => styles.remove()
-    const module = recap ? import('./recap.js?v=17') : import('./landing-ui.js?v=5')
+    const module = recap ? import('./recap.js?v=17') : import('./landing-ui.js?v=7')
     module.then(ui => {
       if (!target.isConnected) return
       const unmount = recap

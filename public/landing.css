@@ -33,7 +33,6 @@ body.home-page > main{width:100%}
 .landing-title,.landing-heading{display:block;font-family:var(--landing-display);font-weight:400;letter-spacing:-.052em;line-height:.99;overflow:visible}
 .landing-title{font-size:clamp(3.5rem,8vw,7.25rem);margin:0}
 .landing-heading{font-size:clamp(2.5rem,5.3vw,4.75rem);margin:0}
-.landing-eyebrow{color:var(--blue);font-size:.875rem;font-weight:600}
 .landing-lede{max-width:32rem;font-size:clamp(1rem,1.75vw,1.2rem);line-height:1.55}
 .landing-hero-stage{
   position:relative;isolation:isolate;
@@ -76,7 +75,6 @@ body.home-page > main{width:100%}
 .landing-features,.landing-faq{background:var(--landing-paper);color:var(--landing-on-paper);color-scheme:light}
 .landing-features :is(h2,h3),.landing-faq h2{color:var(--landing-on-paper)}
 .landing-features :is(p,li span),.landing-faq p{color:var(--landing-paper-muted)}
-.landing-features .landing-eyebrow,.landing-faq .landing-eyebrow,.landing-features .landing-inline-link{color:var(--landing-paper-accent)}
 .landing-steps{list-style:none;padding:0;margin:0;border-top:1px solid var(--landing-paper-rule)}
 .landing-steps li{display:grid;grid-template-columns:2.25rem 1fr;gap:1rem;padding-block:1.25rem;border-bottom:1px solid var(--landing-paper-rule)}
 .landing-steps li>span{font-variant-numeric:tabular-nums;color:var(--landing-paper-accent)}
@@ -111,7 +109,6 @@ body.home-page > main{width:100%}
   }
   .landing-hero-copy > :nth-child(2){animation-delay:80ms}
   .landing-hero-copy > :nth-child(3){animation-delay:160ms}
-  .landing-hero-copy > :nth-child(4){animation-delay:240ms}
   .landing-campus{animation:landing-photo-in 900ms var(--ease) backwards}
 
   .landing-panel{

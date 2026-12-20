@@ -21,15 +21,15 @@ const views = [
   {id: 'recap', label: 'Monthly recap', link: '#recap'}
 ]
 const students = [
-  {id: 'commuter', label: 'Commuting', title: 'Can I cover the ride home?', body: 'Put aside your bus or metro fare first. SemSpend shows how much is left for lunches, books and everything else.', item: 'Metro pass', amount: '₹350'},
-  {id: 'hostel', label: 'Living in a hostel', title: 'What’s left after rent?', body: 'Record rent and mess fees when you pay them. Then check the balance before making plans for the weekend.', item: 'Hostel rent', amount: '₹2,500'},
-  {id: 'first', label: 'First budget', title: 'Can I save for headphones?', body: 'Set a goal and log what you’ve already saved. Before you buy something else, check how it would fit into this month’s budget.', item: 'Headphones goal', amount: '₹4,000'}
+  {id: 'commuter', label: 'Commuting', title: 'Can I cover the ride home?', body: 'Set aside your fare and see what’s left.', item: 'Metro pass', amount: '₹350'},
+  {id: 'hostel', label: 'Living in a hostel', title: 'What’s left after rent?', body: 'Log rent and mess fees before making weekend plans.', item: 'Hostel rent', amount: '₹2,500'},
+  {id: 'first', label: 'First budget', title: 'Can I save for headphones?', body: 'Set a goal and track what you’ve saved.', item: 'Headphones goal', amount: '₹4,000'}
 ]
 const questions = [
-  ['Do I need an account?', 'Open the demo to start with a sample budget. You can add, edit or delete expenses and set a savings goal.'],
-  ['Where are my entries saved?', 'The demo saves your expenses, goal and check-ins in this browser. Clearing site data removes those entries.'],
-  ['Does SemSpend connect to my bank?', 'Enter purchases and savings manually. SemSpend tracks your budget without accessing bank accounts or moving money.'],
-  ['How does the monthly recap work?', 'It groups logged spending by month and shows your biggest categories, purchases and repeat habits. You can copy or download the final summary.']
+  ['Do I need an account?', 'The demo opens with a sample budget. No account needed.'],
+  ['Where are my entries saved?', 'In this browser. Clearing site data deletes your entries.'],
+  ['Does SemSpend connect to my bank?', 'No. You log expenses and savings manually.'],
+  ['How does the monthly recap work?', 'See your biggest purchases and repeat spending. Copy or download the summary.']
 ]
 
 function DemoButton({label = 'Try the demo', href = '#dashboard', variant = 'primary'}) {
@@ -154,14 +154,13 @@ function Landing({sample}) {
 
         <section className="landing-hero" aria-labelledby="landing-title">
           <VStack className="landing-shell landing-hero-copy" gap={5} hAlign="center">
-            <Text className="landing-eyebrow" type="supporting">Student budget coach</Text>
             <Heading level={1} id="landing-title" className="landing-title" textWrap="balance">Know what’s left<br />before you spend.</Heading>
             <Text as="p" className="landing-lede" color="secondary" textWrap="balance">
-              Bus fares, canteen lunches, one more coffee. See how the little things add up and keep something for what you’re saving for.
+              Track campus spending and save for what’s next.
             </Text>
             <HStack className="landing-hero-actions" gap={2} hAlign="center" wrap="wrap">
               <DemoButton />
-              <DemoButton label="Explore the preview" href="#home/preview" variant="ghost" />
+              <DemoButton label="Try the student money tools" href="#dashboard/studio" variant="ghost" />
             </HStack>
           </VStack>
           <VStack className="landing-hero-stage" gap={0} hAlign="center">
@@ -175,15 +174,12 @@ function Landing({sample}) {
         <section id="features" className="landing-band landing-features" data-landing-reveal="" aria-labelledby="features-title">
           <HStack className="landing-shell landing-split" gap={10} vAlign="center">
             <VStack className="landing-chapter-copy" gap={4}>
-              <Text type="supporting" className="landing-eyebrow">How it works</Text>
-              <Heading level={2} id="features-title" className="landing-heading" textWrap="balance">From the first receipt to the last day of the month</Heading>
-              <Text as="p" color="secondary">Set your limit, log a purchase and check what’s left. If the same spend keeps coming up, the weekly coach gives you a concrete change to try.</Text>
-              <a className="landing-inline-link" href="#dashboard">Open the budget dashboard <span aria-hidden="true">↗</span></a>
+              <Heading level={2} id="features-title" className="landing-heading" textWrap="balance">How it works</Heading>
             </VStack>
             <ol className="landing-steps">
-              <li><Text type="supporting">01</Text><VStack gap={1}><Heading level={3}>Set a monthly limit</Heading><Text color="secondary">Start with the amount you have to work with.</Text></VStack></li>
-              <li><Text type="supporting">02</Text><VStack gap={1}><Heading level={3}>Log what you spend</Heading><Text color="secondary">SemSpend suggests a category you can change.</Text></VStack></li>
-              <li><Text type="supporting">03</Text><VStack gap={1}><Heading level={3}>Check what’s left</Heading><Text color="secondary">Review repeat purchases and set something aside.</Text></VStack></li>
+              <li><Text type="supporting">01</Text><VStack gap={1}><Heading level={3}>Set a monthly limit</Heading></VStack></li>
+              <li><Text type="supporting">02</Text><VStack gap={1}><Heading level={3}>Log what you spend</Heading><Text color="secondary">Edit the suggested category anytime.</Text></VStack></li>
+              <li><Text type="supporting">03</Text><VStack gap={1}><Heading level={3}>Check what’s left</Heading><Text color="secondary">Spot repeat purchases and track savings.</Text></VStack></li>
             </ol>
           </HStack>
         </section>
@@ -196,9 +192,8 @@ function Landing({sample}) {
               <HStack className="landing-month-stats" hAlign="between" gap={2}><Text><CountValue value={12} integer /> purchases</Text><Text><CountValue value={5} integer /> categories</Text></HStack>
             </VStack>
             <VStack className="landing-chapter-copy" gap={4}>
-              <Text type="supporting" className="landing-eyebrow">Monthly recap</Text>
-              <Heading level={2} id="landing-recap-title" className="landing-heading" textWrap="balance">A month of spending, in six cards</Heading>
-              <Text as="p" color="secondary">See the category that took the biggest share, the purchase that kept repeating and one thing you could try next month. Save the final card as an image or copy it as text.</Text>
+              <Heading level={2} id="landing-recap-title" className="landing-heading" textWrap="balance">Monthly recap</Heading>
+              <Text as="p" color="secondary">Review your spending in six cards and share the summary.</Text>
               <DemoButton label="Explore the recap" href="#recap" variant="secondary" />
             </VStack>
           </HStack>
@@ -207,8 +202,7 @@ function Landing({sample}) {
         <section className="landing-band landing-audience" data-landing-reveal="" id="students" aria-labelledby="students-title">
           <HStack className="landing-shell landing-split" gap={10} vAlign="center">
             <VStack className="landing-chapter-copy" gap={4}>
-              <Text type="supporting" className="landing-eyebrow">Who it’s for</Text>
-              <Heading level={2} id="students-title" className="landing-heading" textWrap="balance">A budget that fits your student life</Heading>
+              <Heading level={2} id="students-title" className="landing-heading" textWrap="balance">Who it’s for</Heading>
               <SegmentedControl value={audience} onChange={setAudience} label="Student situation" size="sm">
                 {students.map(item => <SegmentedControlItem key={item.id} value={item.id} label={item.label} />)}
               </SegmentedControl>
@@ -231,8 +225,7 @@ function Landing({sample}) {
         <section className="landing-band landing-faq" data-landing-reveal="" id="faq" aria-labelledby="faq-title">
           <HStack className="landing-shell landing-split" gap={10} vAlign="start">
             <VStack className="landing-chapter-copy" gap={4}>
-              <Text type="supporting" className="landing-eyebrow">Getting started</Text>
-              <Heading level={2} id="faq-title" className="landing-heading" textWrap="balance">Questions before you start</Heading>
+              <Heading level={2} id="faq-title" className="landing-heading" textWrap="balance">FAQ</Heading>
             </VStack>
             <Theme theme={theme} mode="light">
               <VStack className="landing-questions" gap={0}>
@@ -248,8 +241,7 @@ function Landing({sample}) {
 
         <section className="landing-outro" data-landing-reveal="" aria-labelledby="outro-title">
           <VStack className="landing-shell landing-outro-copy" gap={5} hAlign="center">
-            <Heading level={2} id="outro-title" className="landing-heading" textWrap="balance">What are you saving for?</Heading>
-            <Text as="p" color="secondary">Try the sample budget, then swap in your own numbers.</Text>
+            <Heading level={2} id="outro-title" className="landing-heading" textWrap="balance">Start your budget</Heading>
             <DemoButton />
           </VStack>
         </section>
