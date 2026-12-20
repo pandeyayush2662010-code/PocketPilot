@@ -3,7 +3,7 @@ import {dateKey, total} from './budget.js'
 const key = 'semspend:student-tools'
 const maxAmount = 100000
 const moneyField = (name, label, value = '') =>
-  `<label>${label} (₹)<input name="${name}" type="number" min="0" max="${maxAmount}" step="0.01" inputmode="decimal" placeholder="0" value="${value}" required></label>`
+  `<label>${label} (₹)<input name="${name}" type="number" min="0" max="${maxAmount}" step="0.01" inputmode="decimal" value="${value}" required></label>`
 const cents = field => Math.round(field.valueAsNumber * 100)
 const dayNumber = date => Date.parse(date + 'T00:00Z') / 86400000
 
@@ -33,7 +33,6 @@ export function bindStudentTools(root, data, {money, escape}) {
   const available = () => state.cash ?? Math.min(maxAmount * 100, left)
   section.innerHTML = `
     <h2 id="studio-title" tabindex="-1">Student money tools</h2>
-    <p class="student-tools-intro">Three quick sums for hostel and campus life. The figures start as examples; open a card to use yours.</p>
     <div class="student-tools-grid">
       <article class="student-tool">
         <h3>Safe to Spend</h3>
@@ -71,7 +70,7 @@ export function bindStudentTools(root, data, {money, escape}) {
           <form data-owed-form>
             <label>What did you cover? <input name="title" type="text" maxlength="60" placeholder="e.g. Club supplies" required></label>
             ${moneyField('amount','Amount owed')}
-            <button class="btn accent" type="submit">Add reimbursement</button>
+            <button class="btn" type="submit">Add reimbursement</button>
           </form>
         </details>
       </article>
@@ -94,35 +93,30 @@ export function bindStudentTools(root, data, {money, escape}) {
   }
   function showSafe() {
     const balance = available() - state.essentials
-    const reserved = `${money(available())} available, ${money(state.essentials)} kept for essentials`
     const days = dayNumber(state.allowance) - dayNumber(dateKey())
     setText('safe-amount', money(Math.max(0, balance)) + ' safe to spend')
-    setText('safe-note', !data.budget && state.cash === null ? 'Set a monthly budget, or enter your available money below.'
-      : balance < 0 ? `${money(-balance)} short of essentials`
-      : days > 0 ? `${money(Math.floor(balance / days / 100) * 100)} a day for ${days} ${days === 1 ? 'day' : 'days'}${state.essentials ? `. ${reserved}` : ''}`
-      : `${days === 0 ? 'Allowance due today' : 'Allowance date has passed, set the next one'}. ${reserved}`)
+    setText('safe-note', balance < 0 ? `${money(-balance)} short of essentials`
+      : days > 0 ? `${money(Math.floor(balance / days))} per day for ${days} ${days === 1 ? 'day' : 'days'}`
+      : 'Allowance due today')
   }
   function showMess() {
-    const meals = state.meals
-    const perMeal = state.meal * meals
-    const difference = state.pass - perMeal
-    setText('mess-amount', difference === 0 ? 'Both cost the same'
-      : `${difference > 0 ? 'Paying per meal' : 'The pass'} saves ${money(Math.abs(difference))}`)
-    // First whole meal at which the pass is strictly cheaper.
-    const worthIt = state.meal ? Math.floor(state.pass / state.meal) + 1 : 0
-    setText('mess-note', `${meals} ${meals === 1 ? 'meal' : 'meals'}: ${money(perMeal)} pay-per-meal vs ${money(state.pass)} pass.`
-      + (worthIt ? ` The pass is cheaper from ${worthIt} meals.` : ''))
+    const difference = state.pass - state.meal * state.meals
+    const breakEven = state.meal ? Math.ceil(state.pass / state.meal) : 0
+    const cheaper = difference > 0 ? 'Pay per meal' : 'Mess pass'
+    setText('mess-amount', difference === 0 ? 'Same cost'
+      : `Save ${money(Math.abs(difference))}`)
+    setText('mess-note', `${difference === 0 ? 'Both options' : cheaper} at ${state.meals} meals${breakEven ? ` · Pass breaks even at ${breakEven}` : ''}`)
   }
   function showOwedSummary() {
     const pending = state.reimbursements.filter(item => !item.paid)
     const examples = pending.filter(item => item.sample).length
     setText('owed-amount', money(total(pending)) + ' outstanding')
-    setText('owed-note', !pending.length ? 'Nothing owed to you right now.' : `${pending.length} ${pending.length === 1 ? 'repayment' : 'repayments'} pending${examples ? `. ${examples} sample${examples === 1 ? '' : 's'}` : ''}`)
+    setText('owed-note', `${pending.length} ${pending.length === 1 ? 'repayment' : 'repayments'} pending${examples ? ` · ${examples} sample${examples === 1 ? '' : 's'}` : ''}`)
   }
   function showOwed() {
     showOwedSummary()
     list.innerHTML = state.reimbursements.map(item =>
-      `<li><label><input type="checkbox" value="${escape(item.id)}" ${item.paid ? 'checked' : ''}> <span>${escape(item.title)}${item.sample ? ' (sample)' : ''} <strong>${money(item.amount)}</strong><small>${item.paid ? 'Repaid' : 'Tick when repaid'}</small></span></label><button type="button" class="student-remove" data-remove="${escape(item.id)}" aria-label="Remove ${escape(item.title)}">Remove</button></li>`).join('')
+      `<li><label><input type="checkbox" value="${escape(item.id)}" ${item.paid ? 'checked' : ''}> <span>${escape(item.title)}${item.sample ? ' (sample)' : ''} <strong>${money(item.amount)}</strong><small>Mark as repaid</small></span></label><button type="button" class="student-remove" data-remove="${escape(item.id)}" aria-label="Remove ${escape(item.title)}">Remove</button></li>`).join('')
   }
   safe.addEventListener('input', event => {
     const field = event.target
@@ -164,7 +158,6 @@ export function bindStudentTools(root, data, {money, escape}) {
     const item = state.reimbursements.find(item => item.id === box.value)
     if (!item) return
     item.paid = box.checked
-    box.closest('label').querySelector('small').textContent = item.paid ? 'Repaid' : 'Tick when repaid'
     showOwedSummary()
     save()
   })

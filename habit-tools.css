@@ -1,0 +1,14 @@
+.habit-tools { margin-block: 8px; }
+.habit-tools header { padding: 0; background: none; border: 0; }
+.habit-tools header p { margin: 4px 0 16px; }
+.habit-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+.habit-columns article { background: #19191b; border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.habit-columns h3 { margin: 0; font-size: 1.125rem; font-weight: 600; }
+.habit-columns article p { margin-block: 8px 16px; }
+.habit-columns label { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-weight: 500; }
+.habit-columns input,.habit-columns select { width: auto; max-width: 8rem; min-height: 44px; padding: 8px 12px; }
+.habit-columns output { display: block; min-height: 2.5em; margin-top: 8px; color: var(--blue); font-variant-numeric: tabular-nums; }
+@media (max-width: 620px) {
+  .habit-columns { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .habit-columns article { padding: 16px; }
+}
