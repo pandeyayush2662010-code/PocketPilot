@@ -1,0 +1,15 @@
+{
+  "name": "pocketpilot",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/background.jsx src/tour.js --bundle --format=esm --minify --jsx=automatic --outdir=public"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

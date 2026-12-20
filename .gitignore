@@ -1,0 +1,10 @@
+node_modules/
+.firebase/
+.firebase-debug.log
+firebase-debug*.log
+.DS_Store
+.env
+.env.*
+.firebaserc
+public/config.json
+public/auth.js
