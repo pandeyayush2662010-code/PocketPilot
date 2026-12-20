@@ -1,4 +1,3 @@
-import {mountRecap} from './recap.js?v=12'
 import {mountSpending} from './spending.js?v=8'
 import {renderHabitTools, bindHabitTools} from './habit-tools.js?v=9'
 import {categories, categorize, dateKey, initial, repeat, total} from './budget.js'
@@ -10,7 +9,7 @@ const escape = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'
 const money = value => '₹' + (value/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const cents = value => Math.round(Number(value)*100)
 const displayDate = day => new Date(day+'T12:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})
-const route = () => location.hash.slice(1) || 'home'
+const route = () => location.hash.slice(1).split('/')[0] || 'home'
 let pageData
 const key = 'pilot:demo'
 let timer
@@ -34,7 +33,7 @@ function load() {
   pageData ||= initial(true)
 }
 const action = (id,label,css='',symbol='') => `<button type="button" class="${css}" data-do="${id}">${symbol?icon(symbol):''}${label}</button>`
-const brand = `<a class="brand" href="#home"><b>${icon('send')}</b>PocketPilot</a>`
+const brand = `<a class="brand" href="#home">SemSpend</a>`
 function navigation() {
   const tabs = [['dashboard','Overview','layout-grid'],['expenses','Expenses','receipt-text'],['goal','Savings','piggy-bank']]
   const inApp = tabs.some(([id]) => id === route())
@@ -46,83 +45,16 @@ function navigation() {
     ? `<div class="tabs">${menu}${action('add','Add expense','btn quick','plus')}</div>`
     : `<div class="links">${demoButton}</div>`)
 }
-function balance(data, preview=false) {
+function balance(data) {
   const spent = total(data.entries.filter(e=>e.date.startsWith(dateKey().slice(0,7))))
   const remaining = data.budget-spent
   const percent = data.budget ? Math.round(spent/data.budget*100) : 0
   const label = !data.budget?'Monthly budget':remaining<0?'Over budget':'Left this month'
   return `<section class="balance">
-    <div class="row"><span>${label}</span>${preview?icon('wallet'):action('budget',data.budget?'Edit budget':'Set budget','subtle','pencil')}</div>
+    <div class="row"><span>${label}</span>${action('budget',data.budget?'Edit budget':'Set budget','subtle','pencil')}</div>
     <strong>${money(data.budget ? Math.abs(remaining) : 0)}</strong>
     <div class="meter"><div style="width:${Math.min(100,percent)}%"></div></div>
     <div class="row"><span>${money(spent)} spent</span><span>${money(data.budget)} budget</span></div></section>`
-}
-function weeklyChart(entries) {
-  const days = Array.from({length:7},(_,index)=>{
-    const date = dateKey(index-6)
-    return {date, amount:total(entries.filter(item=>item.date===date))}
-  })
-  const max = Math.max(1,...days.map(day=>day.amount))
-  const bars = days.map(({amount,date})=>{
-    const day = new Date(date+'T12:00').toLocaleDateString('en-IN',{weekday:'short'})
-    return `<div class="bar" tabindex="0" aria-label="${day} ${money(amount)}"><span style="height:${Math.max(3,amount/max*100)}%"></span><small>${day}</small><b>${money(amount)}</b></div>`
-  }).join('')
-  return `<section class="card chart"><div class="row"><h2>Last 7 days</h2><b>${money(total(days))}</b></div><div class="bars">${bars}</div></section>`
-}
-function home() {
-  const demo = initial(true)
-  const demoLink = `<a class="btn" href="#dashboard">Try the demo${icon('arrow-up-right')}</a>`
-  const slot = '<div class="phone-slot" aria-hidden="true"></div>'
-  const screen = (title,body) => `<div class="screen">
-    <div class="row screen-title"><b>${title}</b>${icon('circle-user-round')}</div>
-    ${body}
-    <div class="row previewNav">${icon('layout-grid')}${icon('receipt-text')}${icon('piggy-bank')}${icon('plus')}</div>
-  </div>`
-  const purchases = demo.entries.slice(0,4).map(item=>`
-    <div class="mini-entry"><span class="symbol">${icon(categories[item.category][0])}</span>
-    <div>${item.title}<small>${item.category}</small></div><b>${money(item.amount)}</b></div>`).join('')
-  return `<div class="tour">
-    <div class="device phone" data-device="phone" inert aria-hidden="true">
-      <div class="device-frame"><div class="speaker"></div>
-      ${screen('Overview',balance(demo,true)+weeklyChart(demo.entries))}
-      ${screen('Expenses',`<div class="mini-list">${purchases}</div>`)}
-      ${screen('Weekly coach',`<div class="mini-coach">${icon('coffee')}<h3>Campus coffee</h3><strong>₹340</strong><p>Four coffees this week</p></div><div class="mini-tip">One coffee less. ₹85 toward your goal</div>`)}
-      ${screen('Savings',`<div class="mini-coach">${icon('headphones')}<h3>New headphones</h3><strong>₹1,600</strong><p>of ₹4,000 saved</p><div class="meter"><div style="width:40%"></div></div></div><div class="mini-tip">${icon('calendar-check')}Weekly check-in</div>`)}
-      </div>
-      <div class="device-keyboard"></div><div class="device-stand"></div>
-    </div>
-    <section class="hero">
-      ${slot}
-      <div class="intro"><span class="kicker">${icon('graduation-cap')} Student budget coach</span>
-      <h1>A student budget, <em>one purchase at a time</em></h1>
-      <p>Coffee after class. Bus fare. Another food delivery. See what’s left this month, and what you could set aside for those headphones.</p>
-      <div class="buttons">${demoLink}</div></div>
-    </section>
-    <section class="chapter">
-      ${slot}
-      <div class="copy"><span class="kicker">${icon('receipt-text')} Your month in view</span>
-      <h2>Where did the week’s money go?</h2>
-      <p>Start with your monthly limit. Each purchase comes off the balance, so you can check what’s left before the next one. PocketPilot suggests a category; correct it when it gets one wrong.</p>
-      <p>A costly Friday? Check the seven-day chart, then look through your expenses by category.</p></div>
-    </section>
-    <section class="chapter reverse">
-      ${slot}
-      <div class="copy"><span class="kicker">A weekly habit</span>
-      <h2>Four coffees. ₹340.</h2>
-      <ol><li>Set a monthly budget in Overview</li><li>Add a purchase: say, an ₹85 campus coffee</li><li>Check your weekly coach for repeat purchases. One fewer coffee next week could leave ₹85 for your savings goal</li></ol></div>
-    </section>
-    <section class="chapter">
-      ${slot}
-      <div class="copy"><span class="kicker">${icon('graduation-cap')} Between classes</span>
-      <h2>Bus pass first. Headphones next.</h2>
-      <p>The commute, hostel meals, a part-time paycheck: your budget has a few jobs to do. Pick something you want to save for alongside the everyday spending.</p>
-      <p>Give it a target. Record the money you set aside, and add a weekly calendar reminder if it helps you keep at it.</p></div>
-    </section>
-    <section class="closing"><h2>What are you saving for?</h2>
-      <p>Try the sample budget and swap in your own numbers. Your entries stay in this browser.</p>
-      <div class="buttons">${demoLink}</div>
-    </section>
-  </div>`
 }
 function goal() {
   const {goal,target,saved} = pageData
@@ -153,15 +85,19 @@ function workspace() {
 function input(name,title,value='',type='text',extra='') {
   return `<label>${title}<input name="${name}" type="${type}" required value="${escape(value)}" ${extra}></label>`
 }
-let destroyTour
+let disposeInteractivePage
+let renderedPage
 function render() {
-  destroyTour?.()
-  destroyTour = undefined
+  disposeInteractivePage?.()
+  disposeInteractivePage = undefined
   load()
   navigation()
   const page = route()
+  renderedPage = page
+  const isLanding = !['dashboard', 'expenses', 'goal', 'terms', 'recap'].includes(page)
+  document.body.classList.toggle('home-page', isLanding)
   main.innerHTML = page==='recap'?'<section class="recap" aria-label="Month in review"></section>':['dashboard','expenses','goal'].includes(page)?workspace():page==='terms'?
-    `<section class="card terms"><h1>Terms & privacy</h1><h2>Using PocketPilot</h2><p>PocketPilot helps you review your spending and plan a budget. Its suggestions depend on the entries you add, so check the amounts and categories. Recording savings updates your progress; it does not move money.</p><h2>Demo data</h2><p>Your expenses, goals and check-ins are saved in this browser. Anyone with access to the browser’s storage may be able to read them. Clearing site data deletes these local records. Do not enter bank passwords or card numbers.</p><h2>Reminders</h2><p>The reminder downloads as a calendar file. Import it to create a weekly event, then use your calendar to change its alerts or delete it.</p><a href="#home">Back to home</a></section>`:home()
+    `<section class="card terms"><h1>Terms & privacy</h1><h2>Using SemSpend</h2><p>SemSpend helps you review your spending and plan a budget. Its suggestions depend on the entries you add, so check the amounts and categories. Recording savings updates your progress; it does not move money.</p><h2>Demo data</h2><p>Your expenses, goals and check-ins are saved in this browser. Anyone with access to the browser’s storage may be able to read them. Clearing site data deletes these local records. Do not enter bank passwords or card numbers.</p><h2>Reminders</h2><p>The reminder downloads as a calendar file. Import it to create a weekly event, then use your calendar to change its alerts or delete it.</p><a href="#home">Back to home</a></section>`: '<section id="landing-root" aria-label="SemSpend"><p class="landing-loading">Loading SemSpend… <a href="#dashboard">Open the demo</a></p></section>'
   if (page === 'dashboard') {
     mountSpending(main, pageData.entries, {
       money, displayDate, escape,
@@ -172,12 +108,42 @@ function render() {
     })
     bindHabitTools(main, pageData, {money})
   }
-  if (page === 'recap') mountRecap(main.querySelector('.recap'), pageData.entries, {money, escape, displayDate})
+  const recap = main.querySelector('.recap')
+  const landing = main.querySelector('#landing-root')
+  if (recap || landing) {
+    const styles = document.createElement('link')
+    styles.rel = 'stylesheet'
+    styles.href = 'recap-controls.css?v=2'
+    document.head.append(styles)
+    const target = recap || landing
+    disposeInteractivePage = () => styles.remove()
+    const module = recap ? import('./recap.js?v=17') : import('./landing-ui.js?v=5')
+    module.then(ui => {
+      if (!target.isConnected) return
+      const unmount = recap
+        ? ui.mountRecap(recap, pageData.entries, {money, escape, displayDate})
+        : ui.mountLanding(landing)
+      disposeInteractivePage = () => {
+        unmount()
+        styles.remove()
+      }
+      if (landing) scrollLanding()
+    }).catch(error => {
+      if (!target.isConnected) return
+      console.error(error)
+      const message = target.querySelector('p')
+      if (message) message.firstChild.textContent = 'The landing page could not load. '
+      else target.textContent = 'The review could not load. Reload the page to try again.'
+    })
+  }
   refreshIcons()
-  const tour = main.querySelector('.tour')
-  if (tour) import('./tour.js?v=10').then(({mountTour}) => {
-    if (tour.isConnected) destroyTour = mountTour(tour)
-  })
+}
+function scrollLanding(animate = false) {
+  const smooth = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const behavior = smooth ? 'smooth' : 'instant'
+  const target = location.hash.slice(1).split('/')[1]
+  if (target) document.getElementById(target)?.scrollIntoView({behavior})
+  else window.scrollTo({top: 0, behavior})
 }
 function amount(name,label,value,min=0.01) {
   return input(name,label,value || min===0 ? value/100:'','number',`min="${min}" max="100000000" step="0.01" placeholder="0.00"`)
@@ -233,18 +199,24 @@ function edit(kind,id) {
 function calendar() {
   const start = dateKey(7).replaceAll('-','')
   const stamp = new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
-  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PocketPilot//Student Coach//EN','BEGIN:VEVENT',
-    'UID:'+crypto.randomUUID()+'@pocketpilot','DTSTAMP:'+stamp,'DTSTART:'+start+'T180000','DURATION:PT15M','RRULE:FREQ=WEEKLY',
-    'SUMMARY:PocketPilot weekly budget check-in','BEGIN:VALARM','TRIGGER:-PT5M','ACTION:DISPLAY','DESCRIPTION:Review your spending and savings',
+  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SemSpend//Student Coach//EN','BEGIN:VEVENT',
+    'UID:'+crypto.randomUUID()+'@semspend','DTSTAMP:'+stamp,'DTSTART:'+start+'T180000','DURATION:PT15M','RRULE:FREQ=WEEKLY',
+    'SUMMARY:SemSpend weekly budget check-in','BEGIN:VALARM','TRIGGER:-PT5M','ACTION:DISPLAY','DESCRIPTION:Review your spending and savings',
     'END:VALARM','END:VEVENT','END:VCALENDAR','']
   const anchor=document.createElement('a')
   anchor.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar'}))
-  anchor.download='PocketPilot-weekly.ics'
+  anchor.download='semspend-weekly.ics'
   anchor.click()
   setTimeout(()=>URL.revokeObjectURL(anchor.href),2000)
   notify('Reminder downloaded. Import the file into your calendar to add the weekly check-in.')
 }
 document.addEventListener('click', event=>{
+  const sectionLink = event.target.closest('.landing a[href^="#home"]')
+  if (sectionLink?.hash === location.hash && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    event.preventDefault()
+    scrollLanding(true)
+    return
+  }
   const button = event.target.closest('[data-do]')
   if(!button) return
   const kind = button.dataset.do
@@ -270,7 +242,10 @@ document.addEventListener('change',event=>{
 })
 window.onhashchange=()=>{
   modal.close()
-  render()
-  window.scrollTo(0,0)
+  if (renderedPage === 'home' && route() === 'home') scrollLanding(true)
+  else {
+    window.scrollTo(0, 0)
+    render()
+  }
 }
 render()

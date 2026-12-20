@@ -1,14 +1,16 @@
-# PocketPilot · EC1 Student Budget Coach
+# SemSpend · EC1 Student Budget Coach
 
-PocketPilot opens directly into a sample budget. Expense edits, savings and weekly check-ins are saved in the current browser. PocketPilot uses a local Naive Bayes model to suggest expense categories from the purchase name and earlier labels.
+SemSpend is a student budget coach with a sample budget you can try from the landing page. Expense edits, savings and weekly check-ins are saved in the current browser. SemSpend uses a local Naive Bayes model to suggest expense categories from the purchase name and earlier labels.
 
 ## Run locally
 
 From this folder, run:
 
+    npm ci
+    npm run build
     python3 -m http.server 4411 --bind 127.0.0.1 --directory public
 
-Open http://localhost:4411 and choose Try the demo. The browser uses the prebuilt assets in public.
+Open http://localhost:4411 and choose Try the demo. The build writes the Astryx assets to public.
 
 ## Demo walkthrough
 
@@ -16,15 +18,10 @@ Choose **Try the demo**. Log a ₹25 bus ticket and check the suggested Travel c
 
 Open **Month in review** for the full-screen recap. Choose **Sample month** for an example, then download the final summary as a PNG or copy it as text. **Reset demo** restores the initial sample budget.
 
-## Background
+## Landing page
 
-The supplied React Bits Dither component lives in src/Dither.jsx. Edit src/background.jsx for the wave settings. Run npm ci and npm run build to rebuild the background assets before publishing. The generated assets are included in public.
-
-## Landing page tour
-
-The device preview uses Three.js CSS3DRenderer in src/tour.js. Its frame morphs from phone to tablet, laptop and desktop monitor as the sample screens change with the scroll position. Reduced-motion preferences switch the tour to static section previews. Run npm run build after editing the tour.
-
+The landing page is built with Astryx in `src/landing-ui.jsx`. Its interactive product preview uses sample spending data. The campus panorama is [IITCampusPano.JPG by Arne Hückelheim](https://commons.wikimedia.org/wiki/File:IITCampusPano.JPG) under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The image is resized and converted to WebP, then shown in grayscale.
 
 ## Third-party components
 
-The React Bits Dither component and the licenses for bundled dependencies are documented in [licenses/](licenses/). PocketPilot uses React, Three.js, Lucide and DM Sans.
+SemSpend uses React, Astryx, Lucide and DM Sans. See [licenses/](licenses/) for bundled license notices.

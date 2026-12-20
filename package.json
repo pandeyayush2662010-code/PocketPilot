@@ -2,14 +2,18 @@
   "name": "pocketpilot",
   "private": true,
   "scripts": {
-    "build": "esbuild src/background.jsx src/tour.js --bundle --format=esm --minify --jsx=automatic --outdir=public"
+    "build": "esbuild src/landing-ui.jsx src/recap-controls.jsx --bundle --splitting --format=esm --minify --jsx=automatic --loader:.woff2=file --chunk-names=astryx-assets/[name]-[hash] --asset-names=astryx-assets/[name]-[hash] --outdir=public",
+    "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.30",
+    "@astryxdesign/theme-neutral": "^0.7.30",
+    "@stylexjs/stylex": "^0.19.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "three": "^0.187.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "^0.7.30",
     "esbuild": "^0.28.2"
   }
 }

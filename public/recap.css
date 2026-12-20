@@ -1,7 +1,7 @@
 .overview-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .recap-link{white-space:nowrap}
 
-body:has(.recap){background:#101011}
+body:has(.recap){background:var(--deep)}
 body:has(.recap)>:is(header,footer){display:none}
 main:has(.recap){width:100%}
 .recap{
@@ -13,7 +13,7 @@ main:has(.recap){width:100%}
 .recap-chrome{padding-top:12px}
 .recap-top{gap:8px;flex-wrap:wrap}
 .recap-top>a{color:var(--blue);font-size:14px}
-.recap-top label{display:flex;align-items:center;gap:8px;margin:0;color:var(--secondary)}
+.recap-top label{display:flex;align-items:center;gap:8px;margin:0;color:var(--secondary);white-space:nowrap}
 .recap-top select{min-height:40px;padding-block:4px}
 .recap-progress{display:flex;gap:8px}
 .recap-progress button{position:relative;flex:1;min-height:30px;border-radius:4px}
@@ -25,26 +25,18 @@ main:has(.recap){width:100%}
   position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:0;
   overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;
   padding:clamp(24px,5vw,56px) clamp(16px,5vw,64px);
-  border-block:1px solid var(--line);background:#161617;
+  border-block:1px solid var(--line);background:var(--base);
   overflow-wrap:anywhere;
 }
-.recap-card::before{
-  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:repeating-radial-gradient(circle at 90% 24%,transparent 0 31px,#a3caff20 32px 33px);
-  mask-image:linear-gradient(115deg,transparent 50%,black);
-}
-.recap-card[data-slide="categories"]::before{opacity:.24}
-.recap-card[data-slide="habit"]::before{background:repeating-radial-gradient(ellipse at 100% 60%,transparent 0 26px,#a3caff2b 27px 28px)}
-.recap-card[data-slide="next"]::before,.recap-card[data-slide="empty"]::before{opacity:.2}
 .recap-inner{width:min(100%,740px);margin:auto}
-.recap-inner>small,.recap-share-preview>small{color:var(--blue);font-weight:600;font-size:14px}
-.recap-inner h1{font-size:clamp(2rem,6vw,4.75rem);margin:8px 0 20px;letter-spacing:-.045em;line-height:1.04}
+.recap-inner>small,.recap-share-preview>small{color:var(--secondary);font-size:14px}
+.recap-inner h1{font-size:clamp(2rem,6vw,4.75rem);margin:8px 0 24px;font-weight:600;letter-spacing:-.045em;line-height:1.04}
 .recap-inner h1:focus{outline:none}
 .recap-card p{margin:8px 0}
 .recap-number{display:block;color:var(--blue);font-size:clamp(3.2rem,12vw,8.75rem);line-height:.98;letter-spacing:-.065em}
 .recap-card dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0 0}
 .recap-card dl>div{border-top:1px solid var(--rule);padding-top:12px}
-.recap-card dt,.recap-card dl span{font-size:14px;color:var(--secondary)}
+.recap-card dt,.recap-card dl>div>span{font-size:14px;color:var(--secondary)}
 .recap-card dd{margin:4px 0;font-size:clamp(1.35rem,4vw,2.4rem);font-weight:600}
 .recap-card ol{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px}
 .recap-card ol li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
@@ -59,15 +51,12 @@ main:has(.recap){width:100%}
 .recap-purchases ol{margin-top:4px}
 .recap-purchases li{border-top:1px solid var(--line);padding-top:8px}
 
-.recap-controls{padding-block:12px;gap:12px}
-.recap-controls span{font-size:14px;color:var(--secondary)}
-.recap-controls button{min-width:96px}
-.recap-controls button:disabled,.recap-share-actions button:disabled{opacity:.5;cursor:default}
-.recap-share-preview{width:min(100%,560px);padding:clamp(16px,4vw,32px);border:1px solid var(--rule);border-radius:16px;background:#111112}
+.recap-controls{padding-block:12px}
+.recap-share-preview{width:min(100%,560px);padding:clamp(16px,4vw,32px);border:1px solid var(--rule);border-radius:var(--radius);background:var(--deep)}
 .recap-share-preview .recap-number{font-size:clamp(2rem,8vw,5rem);margin-top:12px}
 .recap-share-preview dl{margin-top:16px}
 .recap-share-preview dd{font-size:clamp(1.125rem,4vw,1.75rem)}
-.recap-share-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.recap-share-actions{margin-top:16px}
 .recap-share-status:empty{display:none}
 .recap-copy-fallback{width:100%;min-height:100px;padding:12px;font:inherit}
 @media(max-width:480px){
@@ -77,14 +66,21 @@ main:has(.recap){width:100%}
   .recap-top label{font-size:12px;gap:4px}
   .recap-top>a{font-size:13px}
   .recap-card dl{gap:12px}
-  .recap-card::before{mask-image:linear-gradient(135deg,transparent 45%,black)}
 }
 @media(prefers-reduced-motion:no-preference){
   .recap-card[data-direction="back"]{--recap-travel:-18px}
-  .recap-inner{animation:recap-enter 320ms cubic-bezier(.2,.75,.3,1) both}
-  .recap-number{animation:recap-metric 380ms 80ms cubic-bezier(.2,.75,.3,1) both}
-  .recap-card ol i{animation:recap-grow 480ms 120ms ease-out both}
+  .recap-inner{animation:recap-enter 320ms var(--ease) both}
+  .recap-inner h1,.recap-inner > p,.recap-inner dt,.recap-share-preview > p{
+    animation:recap-text-sweep 760ms var(--ease) 95ms backwards
+  }
+  .recap-inner > p,.recap-share-preview > p{animation-delay:155ms}
+  .recap-number{animation:recap-metric 380ms 80ms var(--ease) both}
+  .recap-card ol i{animation:recap-grow 480ms 120ms var(--ease) both}
   @keyframes recap-enter{from{transform:translateX(var(--recap-travel,18px));opacity:0}}
   @keyframes recap-metric{from{transform:translateY(10px);opacity:0}}
+  @keyframes recap-text-sweep{
+    from{clip-path:inset(-.2em 100% -.3em -.1em);opacity:.4}
+    to{clip-path:inset(-.2em -.1em -.3em -.1em)}
+  }
   @keyframes recap-grow{from{transform:scaleX(0)}}
 }

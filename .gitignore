@@ -8,3 +8,8 @@ firebase-debug*.log
 .firebaserc
 public/config.json
 public/auth.js
+public/recap-controls.js
+public/recap-controls.css
+public/astryx-assets/
+public/landing-ui.js
+public/landing-ui.css

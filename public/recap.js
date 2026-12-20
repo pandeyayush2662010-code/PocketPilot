@@ -1,3 +1,5 @@
+import {animateCounts} from './count-up.js'
+import {createRecapControls} from './recap-controls.js?v=2'
 import {dateKey, repeat, total} from './budget.js'
 
 const monthKey = offset => {
@@ -64,7 +66,7 @@ function downloadSummary({label, amount, count, category, share}) {
     ctx.font = `${weight} ${size}px system-ui`
     ctx.fillText(value, 88, y, 904)
   }
-  write('PocketPilot', 144, 40, '#a3caff')
+  write('SemSpend', 144, 40, '#a3caff')
   write(label, 346, 38, '#c8c8cd', 400)
   write('Month in review', 458, 94)
   write(amount, 670, 136, '#a3caff')
@@ -80,7 +82,7 @@ function downloadSummary({label, amount, count, category, share}) {
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = 'pocketpilot-month-in-review.png'
+      link.download = 'semspend-month-in-review.png'
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
       resolve()
@@ -103,19 +105,21 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
     </div>
     <div class="recap-progress" aria-label="Review progress"></div></div>
     <article class="recap-card" aria-labelledby="recap-title"></article>
-    <div class="row recap-controls">
-      <button type="button" class="outline" data-step="-1">Previous</button>
-      <span aria-live="polite"></span>
-      <button type="button" class="btn" data-step="1">Next</button>
-    </div>`
+    <div class="recap-controls"></div>`
   const select = root.querySelector('select')
   const card = root.querySelector('.recap-card')
   const progress = root.querySelector('.recap-progress')
-  const controls = root.querySelector('.recap-controls')
+  const controls = createRecapControls(root.querySelector('.recap-controls'))
   let index = 0
   let slides = []
   let summary
   let label
+  let stopCounts
+
+  function counter(value, format = 'money') {
+    const final = format === 'money' ? money(value) : String(value)
+    return `<span class="motion-visually-hidden">${final}</span><span aria-hidden="true" data-count-format="${format}" data-count-to="${value}">${final}</span>`
+  }
 
   function setPeriod() {
     const sample = select.value === 'sample'
@@ -134,16 +138,16 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
     summary = top ? {label, amount: money(stats.amount), count: stats.count,
       category: top[0], share: Math.round(top[1] / stats.amount * 100)} : null
     slides = stats.count ? [
-      {title:'Your month in review', type:'total', content:`<strong class="recap-number">${money(stats.amount)}</strong><p>Spent across ${stats.count} ${stats.count===1?'purchase':'purchases'} on ${stats.activeDays} ${stats.activeDays===1?'day':'days'}.</p>${comparison?`<p>${comparison}</p>`:''}
-        <dl><div><dt>Average purchase</dt><dd>${money(average)}</dd></div><div><dt>Categories</dt><dd>${stats.categories.length}</dd></div></dl>`},
-      {title:'Where it went', type:'categories', content:`<p><strong>${escape(top[0])}</strong> accounted for ${Math.round(top[1]/stats.amount*100)}% of logged spending.</p><ol>${stats.categories.map(([name,amount])=>`<li><span>${escape(name)}</span><strong>${money(amount)}</strong><div aria-hidden="true"><i style="width:${amount/top[1]*100}%"></i></div></li>`).join('')}</ol>`},
-      {title:'The biggest spends', type:'peaks', content:`<dl><div><dt>Biggest purchase</dt><dd>${money(stats.largest.amount)}</dd><span>${escape(stats.largest.title)} · ${displayDate(stats.largest.date)}</span></div><div><dt>Highest-spend day</dt><dd>${money(stats.peak[1])}</dd><span>${displayDate(stats.peak[0])}</span></div></dl>
+      {title:'Your month in review', type:'total', content:`<strong class="recap-number">${counter(stats.amount)}</strong><p>Spent across ${stats.count} ${stats.count===1?'purchase':'purchases'} on ${stats.activeDays} ${stats.activeDays===1?'day':'days'}.</p>${comparison?`<p>${comparison}</p>`:''}
+        <dl><div><dt>Average purchase</dt><dd>${counter(average)}</dd></div><div><dt>Categories</dt><dd>${counter(stats.categories.length, 'number')}</dd></div></dl>`},
+      {title:'Where it went', type:'categories', content:`<p><strong>${escape(top[0])}</strong> accounted for ${Math.round(top[1]/stats.amount*100)}% of logged spending.</p><ol>${stats.categories.map(([name,amount])=>`<li><span>${escape(name)}</span><strong>${counter(amount)}</strong><div aria-hidden="true"><i style="width:${amount/top[1]*100}%"></i></div></li>`).join('')}</ol>`},
+      {title:'The biggest spends', type:'peaks', content:`<dl><div><dt>Biggest purchase</dt><dd>${counter(stats.largest.amount)}</dd><span>${escape(stats.largest.title)} · ${displayDate(stats.largest.date)}</span></div><div><dt>Highest-spend day</dt><dd>${counter(stats.peak[1])}</dd><span>${displayDate(stats.peak[0])}</span></div></dl>
         <details class="recap-purchases"><summary>All ${stats.count} ${stats.count===1?'purchase':'purchases'}</summary><ol>
         ${[...stats.purchases].sort((a,b)=>b.date.localeCompare(a.date)).map(entry=>`<li><span>${escape(entry.title)}<small>${displayDate(entry.date)} · ${escape(entry.category)}</small></span><strong>${money(entry.amount)}</strong></li>`).join('')}
         </ol></details>`},
       {title:stats.habit?'Your repeat purchase':'Your purchase habits', type:'habit', content:stats.habit?
-        `<strong class="recap-number">${money(total(stats.habit))}</strong><p>${habitName} showed up ${stats.habit.length} times. That’s about ${money(skipAmount)} per purchase.</p>`:
-        `<p>You logged ${stats.count} ${stats.count===1?'purchase':'purchases'} across ${stats.activeDays} ${stats.activeDays===1?'day':'days'}. Add a consistent name for repeat purchases so PocketPilot can group them.</p>`},
+        `<strong class="recap-number">${counter(total(stats.habit))}</strong><p>${habitName} showed up ${stats.habit.length} times. That’s about ${money(skipAmount)} per purchase.</p>`:
+        `<p>You logged ${stats.count} ${stats.count===1?'purchase':'purchases'} across ${stats.activeDays} ${stats.activeDays===1?'day':'days'}. Add a consistent name for repeat purchases so SemSpend can group them.</p>`},
       {title:'A few things to try next', type:'next', content:`<ul>
         <li>${stats.habit?`If ${habitName} is optional, skip it once. At your logged average, that frees up about <strong>${money(skipAmount)}</strong>.`:'Give everyday purchases consistent names so you can spot repeats.'}</li>
         <li>Look through <strong>${escape(top[0])}</strong>, your biggest category. Set aside any fixed costs first, then decide what’s flexible.</li>
@@ -151,14 +155,13 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
       </ul><a class="outline" href="#expenses">Review expenses</a>`},
       {title:'Take your month with you', type:'share', content:`
         <div class="recap-share-preview">
-          <small>PocketPilot · ${label}</small>
-          <strong class="recap-number">${summary.amount}</strong>
+          <small>SemSpend · ${label}</small>
+          <strong class="recap-number">${counter(stats.amount)}</strong>
           <p>Total logged spending</p>
-          <dl><div><dt>Purchases</dt><dd>${summary.count}</dd></div>
+          <dl><div><dt>Purchases</dt><dd>${counter(summary.count, 'number')}</dd></div>
           <div><dt>Top category · ${summary.share}%</dt><dd>${escape(summary.category)}</dd></div></dl>
         </div>
-        <div class="recap-share-actions"><button type="button" class="btn" data-export="image">Download image</button>
-          <button type="button" class="outline" data-export="text">Copy summary</button></div>
+        <div class="recap-share-actions"></div>
         <p class="recap-share-status" role="status"></p>
         <textarea class="recap-copy-fallback" aria-label="Summary to copy" readonly hidden></textarea>`}
     ] : [{title:'No expenses logged',type:'empty',content:'<p>Choose another month, open the sample month, or add expenses to your ledger and come back.</p><a class="outline" href="#expenses">Open expenses</a>'}]
@@ -167,15 +170,18 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
   }
 
   function show(direction = 'forward', focus = false) {
+    stopCounts?.()
     const {title,type,content} = slides[index]
     card.dataset.slide = type
     card.dataset.direction = direction
     card.innerHTML = `<div class="recap-inner"><small>${label}</small><h1 id="recap-title" tabindex="-1">${title}</h1>${content}</div>`
+    stopCounts = animateCounts(card, money)
     card.scrollTop = 0
     progress.innerHTML = slides.map((slide,i) => `<button type="button" data-slide-index="${i}" aria-label="Card ${i+1}: ${slide.title}" ${i<index?'data-complete':''} ${i===index?'aria-current="step"':''}></button>`).join('')
-    controls.querySelector('[data-step="-1"]').disabled = index === 0
-    controls.querySelector('[data-step="1"]').disabled = index === slides.length - 1
-    controls.querySelector('span').textContent = `${index+1} of ${slides.length}`
+    controls.update({
+      index, length: slides.length, move, exportCard,
+      shareActions: card.querySelector('.recap-share-actions')
+    })
     if (focus) card.querySelector('h1').focus({preventScroll:true})
   }
 
@@ -186,22 +192,21 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
     show(direction,true)
   }
 
-  async function exportCard(button) {
+  async function exportCard(format) {
     if (!summary) return
     const status = card.querySelector('.recap-share-status')
-    button.disabled = true
+    const fallback = card.querySelector('.recap-copy-fallback')
     try {
-      if (button.dataset.export === 'image') {
+      if (format === 'image') {
         await downloadSummary(summary)
         status.textContent = 'Summary image downloaded'
       } else {
         const {label, amount, count, category, share} = summary
-        const text = `PocketPilot · ${label}\n${amount} spent · ${count} ${count === 1 ? 'purchase' : 'purchases'}\nTop category: ${category} (${share}% of spending)`
+        const text = `SemSpend · ${label}\n${amount} spent · ${count} ${count === 1 ? 'purchase' : 'purchases'}\nTop category: ${category} (${share}% of spending)`
         try {
           await navigator.clipboard.writeText(text)
           status.textContent = 'Summary copied'
         } catch {
-          const fallback = card.querySelector('.recap-copy-fallback')
           if (!fallback) return
           fallback.hidden = false
           fallback.value = text
@@ -211,14 +216,10 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
       }
     } catch {
       status.textContent = 'The image could not be saved. You can still copy the summary.'
-    } finally {
-      button.disabled = false
     }
   }
   root.addEventListener('click', event => {
     const button = event.target.closest('button')
-    if (button?.hasAttribute('data-export')) exportCard(button)
-    if (button?.hasAttribute('data-step')) move(index + Number(button.dataset.step))
     if (button?.hasAttribute('data-slide-index')) move(Number(button.dataset.slideIndex))
   })
   root.addEventListener('keydown', event => {
@@ -240,4 +241,8 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
   }, {passive:true})
   select.addEventListener('change',setPeriod)
   setPeriod()
+  return () => {
+    stopCounts?.()
+    controls.unmount()
+  }
 }
