@@ -51,18 +51,6 @@ export function shares(amounts) {
     .slice(0, spare).forEach(([,i]) => result[i]++)
   return result
 }
-// Where the month stands: what is left, what that is per day, and whether spending is ahead of the calendar.
-export function monthPace(budget, spent, now = new Date()) {
-  const day = now.getDate()
-  const days = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate()
-  const left = budget - spent
-  const daysLeft = days - day + 1
-  const used = budget ? Math.round(spent/budget*100) : 0
-  const elapsed = Math.round(day/days*100)
-  return {left, daysLeft, used, elapsed,
-    perDay: left > 0 ? Math.floor(left/daysLeft/100)*100 : 0,
-    status: left < 0 ? 'over' : used > elapsed + 10 ? 'fast' : 'ok'}
-}
 export function initial(sample) {
   const rows = [
     ['Campus coffee',85,0],['Metro pass',350,0],['Canteen lunch',135,1],
@@ -84,30 +72,3 @@ export function repeat(list) {
   }
   return [...groups.values()].filter(group => group.length > 1).sort((a,b)=>total(b)-total(a))[0]
 }
-// One cell per day of this month: what was spent on past days, what can be spent on the rest.
-export function monthSheet(entries, budget, extra = 0, now = new Date()) {
-  const year = now.getFullYear()
-  const month = now.getMonth()
-  const prefix = `${year}-${String(month+1).padStart(2,'0')}-`
-  const daily = new Map()
-  for (const entry of entries) {
-    if (entry.date.startsWith(prefix)) daily.set(entry.date, (daily.get(entry.date) || 0) + entry.amount)
-  }
-  const spent = [...daily.values()].reduce((a,b) => a+b, 0) + extra
-  const pace = monthPace(budget, spent, now)
-  const days = new Date(year, month+1, 0).getDate()
-  const cells = Array.from({length: days}, (_, index) => {
-    const day = index + 1
-    const kind = day < now.getDate() ? 'past' : day === now.getDate() ? 'today' : 'future'
-    return {day, kind, amount: kind === 'past' ? daily.get(prefix + String(day).padStart(2,'0')) || 0 : pace.perDay}
-  })
-  return {cells, blanks: (new Date(year, month, 1).getDay() + 6) % 7, pace, spent}
-}
-// Short enough to sit inside one day of the sheet.
-export function shortRupees(paise) {
-  const rupees = paise / 100
-  if (rupees >= 100000) return `${Math.round(rupees/10000)/10}L`
-  if (rupees >= 10000) return `${Math.round(rupees/100)/10}k`
-  return rupees.toLocaleString('en-IN', {maximumFractionDigits: rupees >= 1000 ? 0 : 2})
-}
-export const weekdays = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
