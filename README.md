@@ -22,7 +22,7 @@ Open **Month in review** for the full-screen recap. Choose **Sample month** for 
 
 ## Landing page
 
-The landing page is built with Astryx in `src/landing-ui.jsx`. Its interactive product preview uses sample spending data. The campus panorama is [IITCampusPano.JPG by Arne Hückelheim](https://commons.wikimedia.org/wiki/File:IITCampusPano.JPG) under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The image is resized and converted to WebP, then shown in grayscale.
+The landing page is built with Astryx in `src/landing-ui.jsx`. Its interactive product preview uses sample spending data. The campus panorama is [IITCampusPano.JPG by Arne Hückelheim](https://commons.wikimedia.org/wiki/File:IITCampusPano.JPG) under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The image is resized and converted to WebP, then shown tinted to match the site.
 
 ## Third-party components
 

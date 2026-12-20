@@ -15,7 +15,7 @@ export function createRecapControls(container) {
   return {
     update({index, length, move, shareActions, exportCard}) {
       root.render(
-        <Theme theme={theme} mode="dark">
+        <Theme theme={theme} mode="light">
           <HStack gap={3} hAlign="between" vAlign="center">
             <Button className="recap-action" label="Previous" size="lg"
               isDisabled={index === 0} onClick={() => move(index - 1)} />
@@ -24,7 +24,7 @@ export function createRecapControls(container) {
               isDisabled={index === length - 1} onClick={() => move(index + 1)} />
           </HStack>
           {shareActions && createPortal(
-            <Theme theme={theme} mode="dark">
+            <Theme theme={theme} mode="light">
               <HStack gap={2} wrap="wrap">
                 <Button className="recap-action recap-primary" label="Download image" size="lg" variant="primary"
                   clickAction={() => exportCard('image')} />

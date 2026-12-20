@@ -1,7 +1,7 @@
-import {renderStudentTools, bindStudentTools} from './student-tools.js?v=5'
-import {mountSpending} from './spending.js?v=11'
+import {renderStudentTools, bindStudentTools} from './student-tools.js?v=6'
+import {mountSpending} from './spending.js?v=12'
 import {renderHabitTools, bindHabitTools} from './habit-tools.js?v=11'
-import {categories, categorize, dateKey, initial, money, monthPace, repeat, total} from './budget.js'
+import {categories, categorize, dateKey, initial, money, monthSheet, repeat, shortRupees, total, weekdays} from './budget.js'
 const $ = selector => document.querySelector(selector)
 const main = $('main')
 const modal = $('dialog')
@@ -66,8 +66,8 @@ function load() {
 const action = (id,label,css='',symbol='') => `<button type="button" class="${css}" data-do="${id}">${symbol?icon(symbol):''}${label}</button>`
 const brand = `<a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">₹</span>SemSpend</a>`
 function navigation() {
-  const tabs = [['dashboard','Overview','layout-grid'],['expenses','Expenses','receipt-text'],['goal','Savings','piggy-bank']]
-  const inApp = tabs.some(([id]) => id === route())
+  const tabs = [['dashboard','Overview','layout-grid'],['expenses','Expenses','receipt-text'],['goal','Savings','piggy-bank'],['recap','Recap','chart-pie']]
+  const inApp = ['dashboard','expenses','goal'].includes(route())
   document.body.classList.toggle('workspace', inApp)
   const menu = tabs.map(([id,title,symbol]) =>
     `<a href="#${id}" ${route()===id?'aria-current="page"':''}>${icon(symbol)}${title}</a>`).join('')
@@ -88,25 +88,34 @@ function usuals(entries) {
   return [...groups.values()].filter(group=>group.count>1).sort((a,b)=>b.count-a.count).slice(0,3).map(group=>group.latest)
 }
 function balance(data) {
-  const spent = monthSpent(data)
-  const pace = monthPace(data.budget, spent)
+  if (!data.budget) return `<section class="balance empty"><div><h2>Set your monthly budget</h2><p>Enter what you can spend this month. SemSpend shares what’s left over the days left.</p></div>${action('budget','Set budget','btn accent','plus')}</section>`
+  const {cells, blanks, pace, spent} = monthSheet(data.entries, data.budget)
   const month = new Date().toLocaleDateString('en-IN',{month:'long'})
-  if (!data.budget) return `<section class="balance empty"><div><h2>Set your monthly budget</h2><p>Enter what you can spend in ${month}. SemSpend shows what’s left and what that works out to per day.</p></div>${action('budget','Set budget','btn accent','plus')}</section>`
   const status = {
-    ok: ['circle-check', `On track: ${pace.used}% spent, ${pace.elapsed}% of ${month} gone`],
-    fast: ['triangle-alert', `Spending fast: ${pace.used}% spent, ${pace.elapsed}% of ${month} gone`],
+    ok: ['circle-check', `On track: ${pace.used}% spent with ${pace.elapsed}% of ${month} gone`],
+    fast: ['triangle-alert', `Spending fast: ${pace.used}% spent with ${pace.elapsed}% of ${month} gone`],
     over: ['octagon-alert', `${money(-pace.left)} over your ${money(data.budget)} budget`]
   }[pace.status]
   const perDay = pace.left > 0
-    ? `${money(pace.perDay)} a day for ${pace.daysLeft === 1 ? 'the last day' : `the last ${pace.daysLeft} days`} of ${month}`
+    ? `${money(pace.perDay)} a day for ${pace.daysLeft === 1 ? 'the last day' : `the last ${pace.daysLeft} days`}`
     : 'Nothing left to spend this month'
   const chips = usuals(data.entries).map(e=>`<button type="button" class="chip" data-do="repeat" data-id="${escape(e.id)}">${icon('plus')}${escape(e.title)} <b>${money(e.amount)}</b></button>`).join('')
+  const sheet = weekdays.map(d=>`<li class="weekday" aria-hidden="true">${d}</li>`).join('')
+    + '<li class="blank" aria-hidden="true"></li>'.repeat(blanks)
+    + cells.map(c=>`<li class="day ${c.kind}" aria-label="${c.day} ${month}: ${money(c.amount)} ${c.kind==='past'?'spent':'to spend'}"><span aria-hidden="true">${c.day}</span><b aria-hidden="true">${shortRupees(c.amount)}</b></li>`).join('')
   return `<section class="balance ${pace.status}">
-    <div class="row"><span>${pace.left<0?'Over budget':'Left this month'}</span>${action('budget','Edit budget','subtle','pencil')}</div>
-    <div class="balance-figure"><strong>${money(Math.abs(pace.left))}</strong><p>${perDay}</p></div>
-    <div class="meter" role="img" aria-label="${pace.used}% of budget spent, ${pace.elapsed}% of the month gone"><div style="width:${Math.min(100,pace.used)}%"></div><i style="left:${pace.elapsed}%" title="Today"></i></div>
-    <div class="row meter-labels"><span class="pace">${icon(status[0])}${status[1]}</span><span>${money(spent)} of ${money(data.budget)}</span></div>
-    ${chips?`<div class="usuals" role="group" aria-label="Log a usual purchase for today"><span>Log again today</span>${chips}</div>`:''}</section>`
+    <div class="balance-main">
+      <span class="balance-label">${pace.left<0?'Over budget':`Left for ${month}`}</span>
+      <div class="balance-figure"><strong>${money(Math.abs(pace.left))}</strong><p>${perDay}</p></div>
+      <div class="meter" role="img" aria-label="${pace.used}% of budget spent, ${pace.elapsed}% of the month gone"><div style="width:${Math.min(100,pace.used)}%"></div><i style="left:${pace.elapsed}%" title="Today"></i></div>
+      <p class="pace">${icon(status[0])}${status[1]}</p>
+      <p class="meter-labels">${money(spent)} of ${money(data.budget)} spent ${action('budget','Edit budget','subtle','pencil')}</p>
+      ${chips?`<div class="usuals" role="group" aria-label="Log a usual purchase for today"><span>Log again today</span>${chips}</div>`:''}
+    </div>
+    <div class="balance-sheet">
+      <ol class="sheet ${pace.status}" aria-label="${month}, day by day">${sheet}</ol>
+      <p class="sheet-key"><span class="key-past">Spent</span><span class="key-left">Yours to spend, per day</span></p>
+    </div></section>`
 }
 function goal() {
   const {goal,target,saved} = pageData
@@ -131,7 +140,7 @@ function coaching() {
   ${action('calendar','Add a weekly reminder','plain','calendar-plus')}</section>`
 }
 function entryRow(e) {
-  return `<button type="button" class="entry" data-do="edit" data-id="${escape(e.id)}"><span class="symbol cat-${escape(e.category)}">${icon((categories[e.category]||categories.Other)[0])}</span><span>${escape(e.title)}<small>${escape(e.category)} · ${displayDate(e.date)}</small></span><b>${money(e.amount)}</b>${icon('chevron-right')}</button>`
+  return `<button type="button" class="entry" data-do="edit" data-id="${escape(e.id)}"><span class="symbol cat-${escape(e.category)}">${icon((categories[e.category]||categories.Other)[0])}</span><span>${escape(e.title)}<small>${escape(e.category)}, ${displayDate(e.date)}</small></span><b>${money(e.amount)}</b>${icon('chevron-right')}</button>`
 }
 function dayName(day) {
   if (day === dateKey()) return 'Today'
@@ -144,15 +153,15 @@ function expenses(full) {
   if (!full) return `<section class="card transactions"><div class="row"><h2>Recent expenses</h2><a href="#expenses" data-do="all-expenses">View all</a></div>${entries.slice(0,5).map(entryRow).join('')||none}</section>`
   const days = new Map()
   for (const e of entries) days.set(e.date, [...(days.get(e.date)||[]), e])
-  return `<section class="card transactions"><div class="row"><div><h2>${filter==='All'?'All expenses':`${escape(filter)} expenses`}</h2><small>${entries.length} ${entries.length===1?'purchase':'purchases'} · ${money(total(entries))} · all dates</small></div>
+  return `<section class="card transactions"><div class="row"><div><h2>${filter==='All'?'All expenses':`${escape(filter)} expenses`}</h2><small>${entries.length} ${entries.length===1?'purchase':'purchases'} · ${money(total(entries))}, all dates</small></div>
   <select aria-label="Filter category" id="filter">${['All',...Object.keys(categories)].map(c=>`<option value="${c}" ${c===filter?'selected':''}>${c==='All'?'All categories':c}</option>`).join('')}</select></div>
   ${[...days].map(([day,list])=>`<h3 class="day row"><span>${dayName(day)}</span><span>${money(total(list))}</span></h3>${list.map(entryRow).join('')}`).join('')||none}</section>`
 }
 function workspace() {
   const title = {dashboard:'Overview',expenses:'Expenses',goal:'Savings'}[route()]
-  const recapLink = route()==='dashboard' ? `<a class="outline recap-link" href="#recap">${icon('chart-pie')}Month in review</a>` : ''
-  return `<div class="row heading"><div><small>${pageData.own?'Your budget':'Sample budget'} · ${new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</small><h1>${title}</h1></div><div class="overview-actions">${recapLink}${action('add','Add expense','btn accent','plus')}</div></div>
-  ${route()==='dashboard'?`<div class="grid overview">${balance(pageData)}<section class="card spending-panel" aria-labelledby="spending-activity-title"></section><section class="card category-panel" aria-labelledby="spending-categories-title"></section>${renderHabitTools(pageData, {money, escape})}${expenses(false)}<div class="stack">${goal()}${coaching()}</div></div>${renderStudentTools()}`:route()==='expenses'?expenses(true):`<div class="grid pair">${goal()}${coaching()}</div>`}
+  const recapLink = route()==='dashboard' ? `<a class="outline" href="#recap">${icon('chart-pie')}Month in review</a>` : ''
+  return `<div class="heading"><div><h1>${title}</h1><p>${pageData.own?'Your budget':'Sample budget'}, ${new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</p></div><div class="heading-actions">${recapLink}${action('add','Add expense','btn accent','plus')}</div></div>
+  ${route()==='dashboard'?`${balance(pageData)}<div class="grid overview"><section class="card spending-panel" aria-labelledby="spending-activity-title"></section><section class="card category-panel" aria-labelledby="spending-categories-title"></section>${renderHabitTools(pageData, {money, escape})}${expenses(false)}<div class="stack">${goal()}${coaching()}</div></div>${renderStudentTools()}`:route()==='expenses'?expenses(true):`<div class="grid pair">${goal()}${coaching()}</div>`}
   <div class="workspace-end">${pageData.own?'':`<p>Looking around? Swap the sample for your own numbers whenever you like.</p>${action('own','Start my own budget','outline','arrow-right')}`}${action('sample',pageData.own?'Load sample budget':'Reset demo','plain','rotate-ccw')}</div>`
 }
 function input(name,title,value='',type='text',extra='') {
@@ -192,11 +201,11 @@ function render() {
   if (recap || landing) {
     const styles = document.createElement('link')
     styles.rel = 'stylesheet'
-    styles.href = 'recap-controls.css?v=3'
+    styles.href = 'recap-controls.css?v=4'
     document.head.append(styles)
     const target = recap || landing
     disposeInteractivePage = () => styles.remove()
-    const module = recap ? import('./recap.js?v=20') : import('./landing-ui.js?v=11')
+    const module = recap ? import('./recap.js?v=21') : import('./landing-ui.js?v=13')
     module.then(ui => {
       if (!target.isConnected) return
       const unmount = recap

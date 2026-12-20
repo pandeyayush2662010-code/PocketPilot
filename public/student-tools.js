@@ -99,8 +99,8 @@ export function bindStudentTools(root, data, {money, escape}) {
     setText('safe-amount', money(Math.max(0, balance)) + ' safe to spend')
     setText('safe-note', !data.budget && state.cash === null ? 'Set a monthly budget, or enter your available money below.'
       : balance < 0 ? `${money(-balance)} short of essentials`
-      : days > 0 ? `${money(Math.floor(balance / days / 100) * 100)} a day for ${days} ${days === 1 ? 'day' : 'days'}${state.essentials ? ` · ${reserved}` : ''}`
-      : `${days === 0 ? 'Allowance due today' : 'Allowance date has passed, set the next one'} · ${reserved}`)
+      : days > 0 ? `${money(Math.floor(balance / days / 100) * 100)} a day for ${days} ${days === 1 ? 'day' : 'days'}${state.essentials ? `. ${reserved}` : ''}`
+      : `${days === 0 ? 'Allowance due today' : 'Allowance date has passed, set the next one'}. ${reserved}`)
   }
   function showMess() {
     const meals = state.meals
@@ -117,7 +117,7 @@ export function bindStudentTools(root, data, {money, escape}) {
     const pending = state.reimbursements.filter(item => !item.paid)
     const examples = pending.filter(item => item.sample).length
     setText('owed-amount', money(total(pending)) + ' outstanding')
-    setText('owed-note', !pending.length ? 'Nothing owed to you right now.' : `${pending.length} ${pending.length === 1 ? 'repayment' : 'repayments'} pending${examples ? ` · ${examples} sample${examples === 1 ? '' : 's'}` : ''}`)
+    setText('owed-note', !pending.length ? 'Nothing owed to you right now.' : `${pending.length} ${pending.length === 1 ? 'repayment' : 'repayments'} pending${examples ? `. ${examples} sample${examples === 1 ? '' : 's'}` : ''}`)
   }
   function showOwed() {
     showOwedSummary()

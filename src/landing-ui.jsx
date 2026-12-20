@@ -3,63 +3,51 @@ import {flushSync} from 'react-dom'
 import {createRoot} from 'react-dom/client'
 import {Button} from '@astryxdesign/core/Button'
 import {Collapsible} from '@astryxdesign/core/Collapsible'
-import {Heading} from '@astryxdesign/core/Heading'
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl'
-import {HStack, VStack} from '@astryxdesign/core/Stack'
-import {Text} from '@astryxdesign/core/Text'
 import {Theme} from '@astryxdesign/core/theme'
-import {dateKey, initial, money as formatMoney, monthPace, repeat, shares, total} from '../public/budget.js'
+import {dateKey, initial, money, monthSheet, repeat, shares, shortRupees, total, weekdays} from '../public/budget.js'
 import {animateCounts} from '../public/count-up.js'
 import {defaultThemeSlug, themes} from './astryx-themes.js'
 
 const theme = themes[defaultThemeSlug]
 const sections = [['features', 'How it works'], ['tools', 'Money tools'], ['students', 'Who it’s for'], ['faq', 'FAQ']]
-const views = [
-  {id: 'overview', label: 'Overview', link: '#dashboard'},
-  {id: 'coach', label: 'Weekly coach', link: '#dashboard/coach'},
-  {id: 'recap', label: 'Monthly recap', link: '#recap'}
+const tries = [['Coffee', 8500], ['Movie night', 28000], ['New shoes', 105000]]
+const tools = [
+  ['pink', 'Safe to Spend', 'Can I last until my allowance?', 'Hold back rent and essentials, then see your daily amount.', '₹781', 'a day until the next allowance'],
+  ['mint', 'Mess Pass Math', 'Is the mess pass worth it?', 'Compare the pass with paying for the meals you’ll really eat.', '₹160', 'saved by paying per meal'],
+  ['sky', 'Reimbursement Limbo', 'Who still owes me?', 'Track club prints and lab supplies someone owes you for.', '₹730', 'waiting to be paid back']
 ]
 const students = [
   {id: 'commuter', label: 'Commuting', title: 'Can I cover the ride home?', body: 'Set aside your fare and see what’s left.', item: 'Metro pass', amount: '₹350'},
   {id: 'hostel', label: 'Living in a hostel', title: 'What’s left after rent?', body: 'Log rent and mess fees before making weekend plans.', item: 'Hostel rent', amount: '₹2,500'},
   {id: 'first', label: 'First budget', title: 'Can I save for headphones?', body: 'Set a goal and track what you’ve saved.', item: 'Headphones goal', amount: '₹4,000'}
 ]
-const tries = [['Coffee', 8500], ['Movie night', 28000], ['New shoes', 105000]]
-const tools = [
-  ['Safe to Spend', 'Hold back rent and essentials, then see your daily amount until the next allowance.', '₹781 a day'],
-  ['Mess Pass Math', 'Compare a mess pass with paying per meal for the meals you’ll really eat.', 'Saves ₹160'],
-  ['Reimbursement Limbo', 'Keep track of club prints and lab supplies that someone still owes you for.', '₹730 owed']
+const views = [
+  {id: 'overview', label: 'Month', link: '#dashboard', open: 'Open overview'},
+  {id: 'week', label: '7 days', link: '#dashboard', open: 'Open spending activity'},
+  {id: 'coach', label: 'Coach', link: '#dashboard/coach', open: 'Open weekly coach'},
+  {id: 'recap', label: 'Recap', link: '#recap', open: 'Open monthly recap'}
 ]
 const questions = [
-  ['Do I need an account?', 'The demo opens with a sample budget. No account needed.'],
+  ['Do I need an account?', 'No. The demo opens with a sample budget straight away.'],
   ['Where are my entries saved?', 'In this browser. Clearing site data deletes your entries.'],
   ['Does SemSpend connect to my bank?', 'No. You log expenses and savings yourself, so it never asks for bank details.'],
   ['Can I use my own numbers?', 'Yes. Choose “Start with my own budget” to clear the sample and set your monthly limit.'],
   ['Does it work on my phone?', 'Yes. Open the same link in your phone’s browser. Entries stay on the device you log them on.'],
-  ['How does the monthly recap work?', 'Six cards show your total, categories, biggest spends and repeat purchases. Copy or download the summary.']
+  ['How does the monthly recap work?', 'Six screens show your total, categories, biggest spends and repeat purchases. Copy or download the summary.']
 ]
 
-function CountValue({value, integer = false}) {
-  const formatted = integer ? String(value) : formatMoney(value)
-  return (
-    <>
-      <span className="motion-visually-hidden">{formatted}</span>
-      <span aria-hidden="true" data-count-to={value} data-count-format={integer ? 'number' : 'money'}>{formatted}</span>
-    </>
-  )
-}
-
+// Numbers count up the first time they scroll into view.
 function useVisibleCounts(ref, selection) {
   useEffect(() => {
     const container = ref.current
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    // Observe the active pane only. All panes stay mounted for the crossfade.
-    const panel = container.querySelector('.landing-panel[aria-hidden="false"]') || container
-    if (!window.IntersectionObserver) return animateCounts(panel, formatMoney)
+    const panel = container.querySelector('.l-view[aria-hidden="false"]') || container
+    if (!window.IntersectionObserver) return animateCounts(panel, money)
     let stop
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) return
-      stop = animateCounts(panel, formatMoney)
+      stop = animateCounts(panel, money)
       observer.disconnect()
     }, {threshold: .16})
     observer.observe(panel)
@@ -70,317 +58,280 @@ function useVisibleCounts(ref, selection) {
   }, [ref, selection])
 }
 
+function Count({value, integer = false}) {
+  const formatted = integer ? String(value) : money(value)
+  return (
+    <>
+      <span className="motion-visually-hidden">{formatted}</span>
+      <span aria-hidden="true" data-count-to={value} data-count-format={integer ? 'number' : 'money'}>{formatted}</span>
+    </>
+  )
+}
+
 function Trust() {
+  return <ul className="l-trust"><li>No sign-up</li><li>No bank login</li><li>Entries stay in your browser</li></ul>
+}
+
+function Cta({second = 'Start with my own budget'}) {
   return (
-    <ul className="landing-trust">
-      <li>No sign-up</li><li>No bank login</li><li>Entries stay in your browser</li>
-    </ul>
+    <div className="l-actions">
+      <Button className="l-button l-primary" href="#dashboard" label="Try the demo" variant="primary" size="lg" />
+      <Button className="l-button l-secondary" href="#dashboard/own" label={second} variant="secondary" size="lg" />
+    </div>
   )
 }
 
-function Actions() {
-  return (
-    <HStack className="landing-hero-actions" gap={3} hAlign="center" wrap="wrap">
-      <Button className="landing-action landing-cta" href="#dashboard" label="Try the demo" variant="primary" size="lg" />
-      <Button className="landing-action landing-second" href="#dashboard/own" label="Start with my own budget" variant="secondary" size="lg" />
-    </HStack>
-  )
-}
-
-function breakdownOf(entries) {
-  const sums = new Map()
-  for (const entry of entries) sums.set(entry.category, (sums.get(entry.category) || 0) + entry.amount)
-  const rows = [...sums].sort((a, b) => b[1] - a[1])
-  const percents = shares(rows.map(([, amount]) => amount))
-  return rows.map(([category, amount], index) => ({category, amount, percent: percents[index]}))
-}
-
-function CategoryBar({entries}) {
-  const rows = breakdownOf(entries)
-  return (
-    <VStack gap={3}>
-      <span className="landing-stack" aria-hidden="true">
-        {rows.map(row => <i key={row.category} className={'cat-' + row.category} style={{flexGrow: row.amount}} />)}
-      </span>
-      <ul className="landing-legend" aria-label="Spending by category">
-        {rows.map(row => <li key={row.category} className={'cat-' + row.category}>{row.category}<b>{row.percent}%</b></li>)}
-      </ul>
-    </VStack>
-  )
-}
-
-function Preview({sample}) {
-  const [selected, setSelected] = useState('overview')
+function Hero({sample}) {
   const [picked, setPicked] = useState([])
+  const [selected, setSelected] = useState('overview')
   const panels = useRef(null)
   useVisibleCounts(panels, selected)
+  const extra = picked.reduce((sum, name) => sum + tries.find(item => item[0] === name)[1], 0)
+  const {cells, blanks, pace} = monthSheet(sample.entries, sample.budget, extra)
+  const month = new Date().toLocaleDateString('en-IN', {month: 'long'})
+  const toggle = name => setPicked(list => list.includes(name) ? list.filter(item => item !== name) : [...list, name])
   const habit = repeat(sample.entries)
-  const days = Array.from({length: 7}, (_, index) => {
+  const week = Array.from({length: 7}, (_, index) => {
     const date = dateKey(index - 6)
     return {day: new Date(date + 'T12:00').toLocaleDateString('en-IN', {weekday: 'short'}),
       amount: total(sample.entries.filter(entry => entry.date === date))}
   })
-  const max = Math.max(...days.map(day => day.amount), 1)
-  const extra = picked.reduce((sum, name) => sum + tries.find(item => item[0] === name)[1], 0)
-  const spent = total(sample.entries.filter(entry => entry.date.startsWith(dateKey().slice(0, 7)))) + extra
-  const pace = monthPace(sample.budget, spent)
-  const toggle = name => setPicked(list => list.includes(name) ? list.filter(item => item !== name) : [...list, name])
+  const max = Math.max(...week.map(day => day.amount), 1)
   return (
-    <VStack className="landing-preview" gap={0} as="section" aria-label="Interactive product preview" id="preview">
-      <HStack className="landing-preview-header" hAlign="between" vAlign="center" gap={2}>
-        <Text weight="semibold">SemSpend</Text>
-        <Text type="supporting" color="secondary">Sample budget</Text>
-      </HStack>
-      <VStack className="landing-preview-content" gap={5}>
-        <SegmentedControl value={selected} onChange={setSelected} label="Preview view" size="sm">
-          {views.map(item => <SegmentedControlItem key={item.id} value={item.id} label={item.label} />)}
-        </SegmentedControl>
-        <VStack className="landing-panel-stack" gap={0} ref={panels}>
-          {views.map(view => (
-            <VStack className="landing-preview-view landing-panel" key={view.id} gap={4}
-              inert={view.id !== selected} aria-hidden={view.id !== selected}>
-              {view.id === 'overview' && (
-                <HStack className="landing-overview" gap={4}>
-                  <VStack gap={3} className={'landing-balance ' + pace.status}>
-                    <VStack gap={1}>
-                      <Text type="supporting">{pace.left < 0 ? 'Over budget' : 'Left this month'}</Text>
-                      <strong aria-live="polite">{formatMoney(Math.abs(pace.left))}</strong>
-                      <Text type="supporting" color="secondary">
-                        {pace.left > 0 ? `${formatMoney(pace.perDay)} a day for ${pace.daysLeft} more ${pace.daysLeft === 1 ? 'day' : 'days'}` : 'Nothing left this month'}
-                      </Text>
-                    </VStack>
-                    <VStack gap={2} className="landing-try" role="group" aria-label="Try a purchase">
-                      <Text type="supporting" weight="semibold">Thinking of buying something? Tap it.</Text>
-                      <HStack gap={2} wrap="wrap">
-                        {tries.map(([name, price]) => (
-                          <button type="button" key={name} aria-pressed={picked.includes(name)} onClick={() => toggle(name)}>
-                            {name} <b>{formatMoney(price)}</b>
-                          </button>
-                        ))}
-                      </HStack>
-                    </VStack>
-                  </VStack>
-                  <VStack className="landing-chart-panel" gap={3} vAlign="between">
-                    <Text weight="semibold">Last 7 days</Text>
-                    <ol className="landing-chart" aria-label="Daily spending over the last seven days">
-                      {days.map(({day, amount}) => <li key={day} aria-label={day + ' ' + formatMoney(amount)}>
-                        <span className="landing-chart-value">{formatMoney(amount)}</span>
-                        <i aria-hidden="true" style={{'--share': amount / max}} />
-                        <Text type="supporting" color="secondary">{day}</Text>
-                      </li>)}
-                    </ol>
-                  </VStack>
-                </HStack>
-              )}
-              {view.id === 'coach' && (
-                <VStack className="landing-preview-receipt" gap={3}>
-                  <Text type="supporting" color="secondary">Repeat purchase this week</Text>
-                  <Heading level={3}>{habit[0].title}, {habit.length} times</Heading>
-                  <strong><CountValue value={total(habit)} /></strong>
-                  <Text>Skip one and keep about {formatMoney(Math.round(total(habit) / habit.length))} for your headphones.</Text>
-                </VStack>
-              )}
-              {view.id === 'recap' && (
-                <VStack className="landing-preview-receipt" gap={3}>
-                  <Text type="supporting" color="secondary">Where the sample budget went</Text>
-                  <strong><CountValue value={total(sample.entries)} /></strong>
+    <section className="l-hero" aria-labelledby="landing-title">
+      <div className="l-wrap l-hero-grid">
+        <div className="l-hero-copy">
+          <h1 id="landing-title">Know what’s left before you spend.</h1>
+          <p>A budget for hostel and campus life. Every day left in the month gets its own amount, so you know what today can take.</p>
+          <Cta />
+          <Trust />
+        </div>
+        <section className="l-book" id="preview" aria-label="Interactive product preview">
+          <div className="l-book-head"><span>SemSpend</span><span className="l-sample">Sample budget</span></div>
+          <SegmentedControl value={selected} onChange={setSelected} label="Preview view" size="md">
+            {views.map(item => <SegmentedControlItem key={item.id} value={item.id} label={item.label} />)}
+          </SegmentedControl>
+          <div className="l-views" ref={panels}>
+            {views.map(view => (
+              <div className="l-view" key={view.id} inert={view.id !== selected} aria-hidden={view.id !== selected}>
+                {view.id === 'overview' && (<>
+                  <div className="l-left">
+                    <span>{pace.left < 0 ? 'Over budget' : `Left for ${month}`}</span>
+                    <strong aria-live="polite">{money(Math.abs(pace.left))}</strong>
+                    <small>{pace.left > 0 ? `${money(pace.perDay)} a day for ${pace.daysLeft} ${pace.daysLeft === 1 ? 'day' : 'days'}` : 'Nothing left this month'}</small>
+                  </div>
+                  <ol className={'sheet ' + pace.status} aria-label={`${month}, day by day`}>
+                    {weekdays.map(day => <li key={day} className="weekday" aria-hidden="true">{day}</li>)}
+                    {Array.from({length: blanks}, (_, index) => <li key={'blank' + index} className="blank" aria-hidden="true" />)}
+                    {cells.map(cell => (
+                      <li key={cell.day} className={'day ' + cell.kind} style={{'--i': cell.day}}
+                        aria-label={`${cell.day} ${month}: ${money(cell.amount)} ${cell.kind === 'past' ? 'spent' : 'to spend'}`}>
+                        <span aria-hidden="true">{cell.day}</span>
+                        <b aria-hidden="true" key={cell.amount}>{shortRupees(cell.amount)}</b>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="sheet-key"><span className="key-past">Spent</span><span className="key-left">Yours to spend, per day</span></p>
+                  <div className="l-try" role="group" aria-label="Try a purchase">
+                    <span>Buying something? Tap it and watch the days change.</span>
+                    <div>
+                      {tries.map(([name, price]) => (
+                        <button type="button" key={name} aria-pressed={picked.includes(name)} onClick={() => toggle(name)}>
+                          {name} <b>{money(price)}</b>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>)}
+                {view.id === 'week' && (<>
+                  <h3>Last 7 days</h3>
+                  <strong className="l-figure"><Count value={total(week.map(day => ({amount: day.amount})))} /></strong>
+                  <ol className="l-bars" aria-label="Daily spending over the last seven days">
+                    {week.map(({day, amount}) => <li key={day} aria-label={day + ' ' + money(amount)}>
+                      <b aria-hidden="true">{money(amount)}</b>
+                      <i aria-hidden="true" style={{'--share': amount / max}} />
+                      <span aria-hidden="true">{day}</span>
+                    </li>)}
+                  </ol>
+                </>)}
+                {view.id === 'coach' && (<>
+                  <h3>{habit[0].title}, {habit.length} times</h3>
+                  <strong className="l-figure"><Count value={total(habit)} /></strong>
+                  <ul className="l-repeats">
+                    {habit.map(entry => <li key={entry.id}><span>{new Date(entry.date + 'T12:00').toLocaleDateString('en-IN', {weekday: 'long', day: 'numeric', month: 'short'})}</span><b>{money(entry.amount)}</b></li>)}
+                  </ul>
+                  <p>Skip one and keep about {money(Math.round(total(habit) / habit.length))} for your headphones.</p>
+                </>)}
+                {view.id === 'recap' && (<>
+                  <h3>Where the sample budget went</h3>
+                  <strong className="l-figure"><Count value={total(sample.entries)} /></strong>
                   <CategoryBar entries={sample.entries} />
-                </VStack>
-              )}
-              <a className="landing-inline-link" href={view.link}>Open {view.label.toLowerCase()} <span aria-hidden="true">→</span></a>
-            </VStack>
-          ))}
-        </VStack>
-      </VStack>
-    </VStack>
+                </>)}
+                <a className="l-link" href={view.link}>{view.open}</a>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </section>
+  )
+}
+
+function CategoryBar({entries}) {
+  const sums = new Map()
+  for (const entry of entries) sums.set(entry.category, (sums.get(entry.category) || 0) + entry.amount)
+  const rows = [...sums].sort((a, b) => b[1] - a[1])
+  const percents = shares(rows.map(([, amount]) => amount))
+  return (
+    <div>
+      <span className="l-stack" aria-hidden="true">
+        {rows.map(([category, amount]) => <i key={category} className={'cat-' + category} style={{flexGrow: amount}} />)}
+      </span>
+      <ul className="l-legend" aria-label="Spending by category">
+        {rows.map(([category], index) => <li key={category} className={'cat-' + category}>{category}<b>{percents[index]}%</b></li>)}
+      </ul>
+    </div>
   )
 }
 
 function Landing({sample}) {
   const [audience, setAudience] = useState(students[0].id)
-  const monthCard = useRef(null)
-  useVisibleCounts(monthCard)
-  const left = monthPace(sample.budget, total(sample.entries.filter(entry => entry.date.startsWith(dateKey().slice(0, 7))))).left
+  const habit = repeat(sample.entries)
+  const recap = useRef(null)
+  useVisibleCounts(recap)
   return (
-    <Theme theme={theme} mode="dark">
+    <Theme theme={theme} mode="light">
       <article className="landing" aria-label="SemSpend home">
-        <header className="landing-header">
-          <nav className="landing-shell landing-nav" aria-label="Main navigation">
-            <a href="#home" className="landing-brand"><span className="brand-mark" aria-hidden="true">₹</span>SemSpend</a>
-            <HStack className="landing-nav-links" gap={5} as="ul">
-              {sections.map(([id, label]) => <li key={id}><a href={'#home/' + id}>{label}</a></li>)}
-            </HStack>
-            <Button className="landing-action landing-cta" href="#dashboard" label="Try the demo" variant="primary" size="md" />
+        <header className="l-header">
+          <nav className="l-wrap l-nav" aria-label="Main navigation">
+            <a href="#home" className="brand"><span className="brand-mark" aria-hidden="true">₹</span>SemSpend</a>
+            <ul>{sections.map(([id, label]) => <li key={id}><a href={'#home/' + id}>{label}</a></li>)}</ul>
+            <Button className="l-button l-primary" href="#dashboard" label="Try the demo" variant="primary" size="md" />
           </nav>
         </header>
 
-        <section className="landing-hero" aria-labelledby="landing-title">
-          <VStack className="landing-shell landing-hero-copy" gap={5} hAlign="center">
-            <Heading level={1} id="landing-title" className="landing-title" textWrap="balance">Know what’s left<br />before you spend.</Heading>
-            <Text as="p" className="landing-lede" color="secondary" textWrap="balance">
-              A budget for hostel and campus life. Log a purchase in seconds and see what you can still spend each day.
-            </Text>
-            <VStack gap={4} hAlign="center">
-              <Actions />
-              <Trust />
-            </VStack>
-          </VStack>
-          <VStack className="landing-hero-stage" gap={0} hAlign="center">
-            <picture className="landing-campus" aria-hidden="true">
-              <img src="campus-panorama.webp" alt="" width="1920" height="818" fetchPriority="high" />
-            </picture>
-            <Preview sample={sample} />
-          </VStack>
-        </section>
+        <Hero sample={sample} />
 
-        <section id="features" className="landing-band landing-light" data-landing-reveal="" aria-labelledby="features-title">
-          <VStack className="landing-shell" gap={8}>
-            <Heading level={2} id="features-title" className="landing-heading" textWrap="balance">How it works</Heading>
-            <ol className="landing-steps">
+        <section id="features" className="l-section" aria-labelledby="features-title">
+          <div className="l-wrap">
+            <h2 id="features-title">Three steps, then it does the maths</h2>
+            <ol className="l-steps">
               <li>
-                <span className="landing-step-number" aria-hidden="true">1</span>
-                <Heading level={3}>Set a monthly limit</Heading>
-                <Text as="p">Start with what you can spend this month.</Text>
-                <span className="landing-fragment" aria-hidden="true">Monthly limit<b>{formatMoney(sample.budget)}</b></span>
+                <h3>Set a monthly limit</h3>
+                <p>Start with what you can spend this month.</p>
+                <span aria-hidden="true">Monthly limit<b>{money(sample.budget)}</b></span>
               </li>
               <li>
-                <span className="landing-step-number" aria-hidden="true">2</span>
-                <Heading level={3}>Log what you spend</Heading>
-                <Text as="p">Type a name and SemSpend suggests the category.</Text>
-                <span className="landing-fragment" aria-hidden="true"><span>Canteen lunch <em className="cat-Food">Food</em></span><b>₹135</b></span>
+                <h3>Log what you spend</h3>
+                <p>Type a name and SemSpend suggests the category. Usual purchases take one tap.</p>
+                <span aria-hidden="true"><span>Canteen lunch <em className="cat-Food">Food</em></span><b>₹135</b></span>
               </li>
               <li>
-                <span className="landing-step-number" aria-hidden="true">3</span>
-                <Heading level={3}>Check what’s left</Heading>
-                <Text as="p">Spot repeat purchases and watch your savings grow.</Text>
-                <span className="landing-fragment" aria-hidden="true">Left this month<b>{formatMoney(Math.max(0, left))}</b></span>
+                <h3>Check what’s left</h3>
+                <p>See what you can spend each day, spot repeat purchases and watch your savings grow.</p>
+                <span aria-hidden="true">Left this month<b>{money(Math.max(0, monthSheet(sample.entries, sample.budget).pace.left))}</b></span>
               </li>
             </ol>
-          </VStack>
+          </div>
         </section>
 
-        <section id="tools" className="landing-band" data-landing-reveal="" aria-labelledby="tools-title">
-          <HStack className="landing-shell landing-split" gap={10} vAlign="center">
-            <VStack className="landing-chapter-copy" gap={4}>
-              <Heading level={2} id="tools-title" className="landing-heading" textWrap="balance">Sums students actually do</Heading>
-              <Text as="p" color="secondary">Can I last until my allowance? Is the mess pass worth it? Who still owes me?</Text>
-              <Button className="landing-action landing-second" href="#dashboard/studio" label="Open the money tools" variant="secondary" size="lg" />
-            </VStack>
-            <ul className="landing-tools">
-              {tools.map(([name, body, figure]) => (
-                <li key={name}>
-                  <VStack gap={1}><Heading level={3}>{name}</Heading><Text color="secondary">{body}</Text></VStack>
-                  <b>{figure}<small>example</small></b>
+        <section id="tools" className="l-section l-tint" aria-labelledby="tools-title">
+          <div className="l-wrap">
+            <h2 id="tools-title">Sums students actually do</h2>
+            <ul className="l-tickets">
+              {tools.map(([color, name, question, body, figure, meaning]) => (
+                <li key={name} className={color}>
+                  <h3>{name}</h3>
+                  <p><b>{question}</b> {body}</p>
+                  <div><strong>{figure}</strong><span>{meaning}</span><small>Example</small></div>
                 </li>
               ))}
             </ul>
-          </HStack>
+            <Button className="l-button l-secondary" href="#dashboard/studio" label="Open the money tools" variant="secondary" size="lg" />
+          </div>
         </section>
 
-        <section className="landing-band landing-recap-band" data-landing-reveal="" aria-labelledby="landing-recap-title">
-          <HStack className="landing-shell landing-split" gap={10} vAlign="center">
-            <VStack className="landing-month-card" ref={monthCard} gap={5}>
-              <HStack hAlign="between" gap={2}><Text weight="semibold">SemSpend</Text><Text type="supporting">Sample budget</Text></HStack>
-              <VStack gap={1}><Text type="supporting">Logged spending</Text><strong><CountValue value={total(sample.entries)} /></strong></VStack>
+        <section className="l-section l-ink" aria-labelledby="landing-recap-title">
+          <div className="l-wrap l-split">
+            <div>
+              <h2 id="landing-recap-title">See your month, then change one habit</h2>
+              <p>The sample has {habit[0].title.toLowerCase()} {habit.length} times for {money(total(habit))}. Skip one and keep about {money(Math.round(total(habit) / habit.length))} for your goal.</p>
+              <p>The recap shows where the money went, in six screens you can save or share.</p>
+              <div className="l-actions">
+                <Button className="l-button l-primary" href="#recap" label="Explore the recap" variant="primary" size="lg" />
+                <Button className="l-button l-secondary" href="#dashboard/coach" label="See the weekly coach" variant="secondary" size="lg" />
+              </div>
+            </div>
+            <div className="l-recap" ref={recap}>
+              <span><span>Logged spending</span><span>Sample budget</span></span>
+              <strong><Count value={total(sample.entries)} /></strong>
               <CategoryBar entries={sample.entries} />
-              <Text type="supporting" color="secondary">{sample.entries.length} purchases across {breakdownOf(sample.entries).length} categories</Text>
-            </VStack>
-            <VStack className="landing-chapter-copy" gap={4}>
-              <Heading level={2} id="landing-recap-title" className="landing-heading" textWrap="balance">Your month on six cards</Heading>
-              <Text as="p" color="secondary">See where the money went, your biggest spend and the habit worth changing. Save the summary as an image.</Text>
-              <Button className="landing-action landing-second" href="#recap" label="Explore the recap" variant="secondary" size="lg" />
-            </VStack>
-          </HStack>
+              <small><Count value={sample.entries.length} integer /> purchases across <Count value={new Set(sample.entries.map(entry => entry.category)).size} integer /> categories</small>
+            </div>
+          </div>
         </section>
 
-        <section className="landing-band landing-audience" data-landing-reveal="" id="students" aria-labelledby="students-title">
-          <HStack className="landing-shell landing-split" gap={10} vAlign="center">
-            <VStack className="landing-chapter-copy" gap={4}>
-              <Heading level={2} id="students-title" className="landing-heading" textWrap="balance">Who it’s for</Heading>
-              <SegmentedControl value={audience} onChange={setAudience} label="Student situation" size="sm">
+        <section id="students" className="l-section" aria-labelledby="students-title">
+          <div className="l-wrap l-split">
+            <div>
+              <h2 id="students-title">Who it’s for</h2>
+              <SegmentedControl value={audience} onChange={setAudience} label="Student situation" size="md">
                 {students.map(item => <SegmentedControlItem key={item.id} value={item.id} label={item.label} />)}
               </SegmentedControl>
-            </VStack>
-            <VStack className="landing-scenario landing-panel-stack" gap={0}>
+            </div>
+            <div className="l-panels">
               {students.map(student => (
-                <VStack className="landing-panel" key={student.id} gap={4}
-                  inert={student.id !== audience} aria-hidden={student.id !== audience}>
-                  <Heading level={3}>{student.title}</Heading>
-                  <Text as="p" color="secondary">{student.body}</Text>
-                  <HStack className="landing-scenario-row" hAlign="between" gap={3}>
-                    <Text>{student.item}</Text><Text weight="semibold">{student.amount}</Text>
-                  </HStack>
-                </VStack>
+                <div className="l-panel" key={student.id} inert={student.id !== audience} aria-hidden={student.id !== audience}>
+                  <h3>{student.title}</h3>
+                  <p>{student.body}</p>
+                  <span><span>{student.item}</span><b>{student.amount}</b></span>
+                </div>
               ))}
-            </VStack>
-          </HStack>
+            </div>
+          </div>
         </section>
 
-        <section className="landing-band landing-light landing-faq" data-landing-reveal="" id="faq" aria-labelledby="faq-title">
-          <HStack className="landing-shell landing-split" gap={10} vAlign="start">
-            <VStack className="landing-chapter-copy" gap={4}>
-              <Heading level={2} id="faq-title" className="landing-heading" textWrap="balance">Before you start</Heading>
-            </VStack>
-            <Theme theme={theme} mode="light">
-              <VStack className="landing-questions" gap={0}>
+        <section id="faq" className="l-section l-tint" aria-labelledby="faq-title">
+          <div className="l-wrap l-split l-faq">
+            <h2 id="faq-title">Questions before you start</h2>
+            <div className="l-questions">
               {questions.map(([question, answer]) => (
-                <Collapsible key={question} className="landing-question" trigger={question} defaultIsOpen={false}>
-                  <Text as="p" color="secondary">{answer}</Text>
+                <Collapsible key={question} className="l-question" trigger={question} defaultIsOpen={false}>
+                  <p>{answer}</p>
                 </Collapsible>
               ))}
-              </VStack>
-            </Theme>
-          </HStack>
+            </div>
+          </div>
         </section>
 
-        <section className="landing-outro" data-landing-reveal="" aria-labelledby="outro-title">
-          <VStack className="landing-shell landing-outro-copy" gap={5} hAlign="center">
-            <Heading level={2} id="outro-title" className="landing-heading" textWrap="balance">Will it last till month end?</Heading>
-            <Text as="p" color="secondary">Set a limit, log today’s first purchase and find out.</Text>
-            <Actions />
+        <div className="l-campus" aria-hidden="true">
+          <img src="campus-panorama.webp" alt="" width="1920" height="818" loading="lazy" />
+        </div>
+
+        <section className="l-outro" aria-labelledby="outro-title">
+          <div className="l-wrap">
+            <h2 id="outro-title">Will it last till month end?</h2>
+            <p>Set a limit, log today’s first purchase and find out.</p>
+            <Cta />
             <Trust />
-          </VStack>
+          </div>
         </section>
 
-        <footer className="landing-footer landing-shell">
-          <a href="#home" className="landing-brand"><span className="brand-mark" aria-hidden="true">₹</span>SemSpend</a>
-          <HStack gap={4} wrap="wrap">
-            <a href="#terms">Terms &amp; privacy</a>
-            <a href="https://commons.wikimedia.org/wiki/File:IITCampusPano.JPG">Campus photo by Arne Hückelheim</a>
-            <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>
-          </HStack>
+        <footer className="l-wrap l-footer">
+          <a href="#home" className="brand"><span className="brand-mark" aria-hidden="true">₹</span>SemSpend</a>
+          <ul>
+            <li><a href="#terms">Terms &amp; privacy</a></li>
+            <li><a href="https://commons.wikimedia.org/wiki/File:IITCampusPano.JPG">Campus photo by Arne Hückelheim</a></li>
+            <li><a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></li>
+          </ul>
         </footer>
       </article>
     </Theme>
   )
 }
 
-function revealOnScroll(container) {
-  const targets = container.querySelectorAll('[data-landing-reveal]')
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  if (!window.IntersectionObserver || reducedMotion.matches) return null
-
-  const observer = new IntersectionObserver(entries => {
-    for (const {target, isIntersecting} of entries) {
-      if (!isIntersecting) continue
-      target.dataset.landingReveal = 'visible'
-      observer.unobserve(target)
-    }
-  }, {rootMargin: '0px 0px -10% 0px'})
-
-  for (const target of targets) {
-    target.dataset.landingReveal = 'pending'
-    observer.observe(target)
-  }
-  return observer
-}
-
 export function mountLanding(container) {
   const root = createRoot(container)
   flushSync(() => root.render(<Landing sample={initial(true)} />))
-  const observer = revealOnScroll(container)
-  return () => {
-    observer?.disconnect()
-    root.unmount()
-  }
+  return () => root.unmount()
 }
